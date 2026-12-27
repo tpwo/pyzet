@@ -160,6 +160,13 @@ def get_parser() -> ArgumentParser:
 
     list_parser = subparsers.add_parser('list', help='list all zettels')
     list_parser.add_argument(
+        '--links-to',
+        dest='id',
+        type=valid_id,
+        metavar='ID',
+        help='only show other zettels with a relative Markdown link to ID',
+    )
+    list_parser.add_argument(
         '--pretty',
         action=argparse.BooleanOptionalAction,
         default=True,

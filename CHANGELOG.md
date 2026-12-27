@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Added
 
 * Support for Python 3.15
+* `pyzet list --links-to ID` to show other zettels that link to a given zettel (#22)
 
 ### Removed
 
