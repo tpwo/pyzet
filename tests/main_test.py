@@ -34,6 +34,15 @@ def test_help(capsys):
     assert err == ''
 
 
+def test_print_command_is_removed(capsys):
+    with pytest.raises(SystemExit) as excinfo:
+        main([*TEST_CFG, 'print'])
+
+    assert excinfo.value.code == 2
+    _, err = capsys.readouterr()
+    assert "invalid choice: 'print'" in err
+
+
 @pytest.mark.parametrize(
     ('opts', 'branch'),
     [

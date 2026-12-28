@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Fixed
 
 * Show an error instead of a traceback when `--config` points to a directory
+* Remove leftovers of the `pyzet print` command, which crashed and was still listed in `--help`
 
 ## [0.14.0] -- 2026-05-31
 

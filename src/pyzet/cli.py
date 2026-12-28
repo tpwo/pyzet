@@ -155,12 +155,6 @@ def get_parser() -> ArgumentParser:
     remove_parser = subparsers.add_parser('rm', help='remove a zettel')
     add_pattern_args(remove_parser)
 
-    print_parser = subparsers.add_parser(
-        'print',
-        help="print zettel contents, a shorthand for 'pyzet show text'",
-    )
-    add_pattern_args(print_parser)
-
     list_parser = subparsers.add_parser('list', help='list all zettels')
     list_parser.add_argument(
         '--links-to',
