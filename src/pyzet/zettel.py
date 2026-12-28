@@ -77,15 +77,14 @@ def select_from_grep(
         match = matches[START_COUNT_FROM]
         if skip_confirmation:
             return match
+        print(f'[1] {get_repr(match, args)}')
+        try:
+            if input('Continue? (Y/n): ') != 'n':
+                return match
+        except KeyboardInterrupt as err:
+            raise SystemExit('\naborting') from err
         else:
-            print(f'[1] {get_repr(match, args)}')
-            try:
-                if input('Continue? (Y/n): ') != 'n':
-                    return match
-            except KeyboardInterrupt as err:
-                raise SystemExit('\naborting') from err
-            else:
-                raise SystemExit('aborting')
+            raise SystemExit('aborting')
 
     elif num_matches > confirmation_threshold:
         prompt = f'Are you sure to display {num_matches} matches? (y/N): '
@@ -193,8 +192,7 @@ def get_repr(zet: Zettel, args: AppState) -> str:
             tags = '\n' + 4 * ' ' + get_tags_str(zet)
     if args.pretty:
         return f'{get_timestamp(zet.id)} -- {zet.title}{tags}'
-    else:
-        return f'{zet.id} -- {zet.title}{tags}'
+    return f'{zet.id} -- {zet.title}{tags}'
 
 
 def get_timestamp(id_: str) -> str:
@@ -258,8 +256,7 @@ def get_tags_str(zettel: Zettel) -> str:
     """Parse zettel tags into a printable repr."""
     if zettel.tags == ():
         raise ValueError
-    else:
-        return '#' + ' #'.join(zettel.tags)
+    return '#' + ' #'.join(zettel.tags)
 
 
 def _get_first_and_last_line(path: Path) -> tuple[str, str]:

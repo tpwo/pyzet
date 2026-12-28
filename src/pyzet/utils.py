@@ -45,8 +45,7 @@ def get_git_remote_url(
 
     if remote.startswith('git@'):  # This breaks if someone uses 'ssh://' URL
         return _convert_ssh_to_https(remote)
-    else:
-        return remote
+    return remote
 
 
 def get_git_output(
@@ -139,14 +138,12 @@ def get_default_editor() -> str:
     """
     if editor := os.getenv('EDITOR'):
         return editor
-    else:
-        if visual := os.getenv('VISUAL'):
-            return visual
-        else:
-            raise SystemExit(
-                'ERROR: cannot get the default editor\n'
-                f'Define `EDITOR` or `VISUAL` env var or configure `editor` in `{DEFAULT_CFG_LOCATION}`.'
-            )
+    if visual := os.getenv('VISUAL'):
+        return visual
+    raise SystemExit(
+        'ERROR: cannot get the default editor\n'
+        f'Define `EDITOR` or `VISUAL` env var or configure `editor` in `{DEFAULT_CFG_LOCATION}`.'
+    )
 
 
 def page_output(text: str) -> None:

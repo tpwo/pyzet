@@ -52,11 +52,10 @@ def mock_os_getenv(envvar: str, default: str | None = None) -> str | None:
     """Simulate situation when VISUAL is defined and EDITOR is missing."""
     if envvar == 'EDITOR':
         return None
-    elif envvar == 'VISUAL':
+    if envvar == 'VISUAL':
         return '<editor>'
-    else:
-        # os.getenv is patched, so we have to import it under changed name
-        return getenv_original(envvar, default)
+    # os.getenv is patched, so we have to import it under changed name
+    return getenv_original(envvar, default)
 
 
 def test_get_default_editor_visual_envvar():

@@ -43,11 +43,10 @@ def query(args: AppState, config: Config) -> int:
 
     if num_matches == 1:
         return _open_single_match(matches[1], config)
-    else:
-        try:
-            return _open_multiple_matches(matches, config)
-        except KeyboardInterrupt as err:
-            raise SystemExit('\naborting') from err
+    try:
+        return _open_multiple_matches(matches, config)
+    except KeyboardInterrupt as err:
+        raise SystemExit('\naborting') from err
 
 
 def _get_matches(args: AppState, config: Config) -> dict[int, Zettel]:

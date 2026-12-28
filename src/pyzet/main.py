@@ -47,38 +47,37 @@ def _parse_args(args: cli.AppState) -> int:
 
     if args.command == 'query':
         return ops.query(args, cfg)
-    elif args.command == 'add':
+    if args.command == 'add':
         return add_zettel(cfg)
-    elif args.command == 'edit':
+    if args.command == 'edit':
         return edit_zettel(args, cfg)
-    elif args.command == 'rm':
+    if args.command == 'rm':
         return remove_zettel(args, cfg)
-    elif args.command == 'url':
+    if args.command == 'url':
         return show.url(args, cfg)
-    elif args.command == 'mdlink':
+    if args.command == 'mdlink':
         return show.mdlink(args, cfg)
-    elif args.command == 'init':
+    if args.command == 'init':
         return init_repo(cfg, args.initial_branch)
-    elif args.command == 'list':
+    if args.command == 'list':
         return list_zettels(args, cfg.repo)
-    elif args.command == 'tags':
+    if args.command == 'tags':
         return list_tags(cfg.repo, is_reversed=args.reverse)
-    elif args.command == 'grep':
+    if args.command == 'grep':
         return grep(args, cfg)
-    elif args.command in {'status', 'push'}:
+    if args.command in {'status', 'push'}:
         return utils.call_git(cfg, args.command, args.options)
-    elif args.command == 'remote':
+    if args.command == 'remote':
         return get_remote_url(args, cfg)
-    elif args.command == 'pull':
+    if args.command == 'pull':
         # --rebase is used to maintain a linear history without merges,
         # as this seems to be a reasonable approach in ZK repo that is
         # usually personal.
         return utils.call_git(cfg, 'pull', ('--rebase',))
-    elif args.command == 'clean':
+    if args.command == 'clean':
         return clean_zet_repo(
             cfg.repo, is_dry_run=args.dry_run, is_force=args.force
         )
-    elif args.command == 'info':
+    if args.command == 'info':
         return info(cfg)
-    else:
-        raise NotImplementedError
+    raise NotImplementedError
