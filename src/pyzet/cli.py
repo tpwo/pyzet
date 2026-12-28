@@ -1,3 +1,5 @@
+"""Definition of the command line interface."""
+
 from __future__ import annotations
 
 import argparse
@@ -82,6 +84,7 @@ def populate_args(args_cli: Namespace, parser: ArgumentParser) -> AppState:
 
 
 def get_parser() -> ArgumentParser:
+    """Build the argument parser with all pyzet commands."""
     parser = argparse.ArgumentParser(
         prog='pyzet', formatter_class=argparse.RawTextHelpFormatter
     )
@@ -251,6 +254,7 @@ def get_parser() -> ArgumentParser:
 
 
 def define_grep_cli(subparsers: _SubParsersAction[ArgumentParser]) -> None:
+    """Add the 'grep' command to the given subparsers."""
     grep_parser = subparsers.add_parser(
         'grep', help="run 'git grep' with some handy flags in ZK repo"
     )
@@ -285,6 +289,7 @@ def _add_git_cmd_options(parser: ArgumentParser, cmd_name: str) -> None:
 
 
 def add_pattern_args(parser: ArgumentParser) -> None:
+    """Add arguments that select a zettel by grep patterns or by ID."""
     parser.add_argument('patterns', nargs='*', help='grep patterns')
     parser.add_argument(
         '--pretty',

@@ -1,3 +1,5 @@
+"""Logic for searching zettels with 'git grep'."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -13,6 +15,7 @@ if TYPE_CHECKING:
 
 
 def grep(args: AppState, config: Config) -> int:
+    """Run 'git grep' on the folder with zettels."""
     grep_opts = _build_grep_options(
         line_number=args.line_number,
         title=args.title,
@@ -38,6 +41,11 @@ def _build_grep_options(*, line_number: bool, title: bool) -> list[str]:
 
 
 def parse_grep_patterns(patterns: list[str]) -> list[str]:
+    """Convert patterns to 'git grep' arguments.
+
+    The first item that starts with '-', and everything after it, is passed
+    to 'git grep' unchanged.
+    """
     opts = []
     for idx, pat in enumerate(patterns):
         if pat.startswith('-'):

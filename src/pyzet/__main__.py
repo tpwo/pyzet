@@ -1,3 +1,5 @@
+"""Entry point for `python -m pyzet`."""
+
 from __future__ import annotations
 
 from pyzet.main import main

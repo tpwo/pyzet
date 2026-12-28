@@ -90,6 +90,7 @@ def _open_multiple_matches(matches: dict[int, Zettel], config: Config) -> int:
 
 
 def get_remote_url(args: AppState, config: Config) -> int:
+    """Print URL of the chosen git remote."""
     print(get_git_remote_url(config, args.name))
     return 0
 
@@ -118,6 +119,11 @@ def list_zettels(args: AppState, path: Path) -> int:
 def clean_zet_repo(
     repo_path: Path, *, is_dry_run: bool, is_force: bool
 ) -> int:
+    """Delete empty zettel folders.
+
+    Folders are deleted only with `is_force` and without `is_dry_run`.
+    Otherwise, they are only listed.
+    """
     is_any_empty = False
     for folder in sorted(
         Path(repo_path, const.ZETDIR).iterdir(), reverse=True

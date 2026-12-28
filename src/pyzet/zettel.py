@@ -1,3 +1,5 @@
+"""Logic for finding, parsing and selecting zettels."""
+
 from __future__ import annotations
 
 import contextlib
@@ -68,6 +70,10 @@ def get_all(path: Path, *, is_reversed: bool = False) -> list[Zettel]:
 def select_from_grep(
     args: AppState, config: Config, *, skip_confirmation: bool = False
 ) -> Zettel:
+    """Let the user select one of the zettels that match the patterns.
+
+    With `skip_confirmation`, a single match is returned without asking.
+    """
     matches = get_from_grep(args, config)
 
     num_matches = len(matches)
@@ -113,6 +119,10 @@ def select_from_grep(
 
 
 def get_from_grep(args: AppState, config: Config) -> dict[int, Zettel]:
+    """Get zettels that match the patterns, numbered from the newest one.
+
+    All patterns have to match, and the letter case is ignored.
+    """
     if _patterns_empty(args.patterns):
         raise SystemExit('Wrong value provided (empty or whitespace)!')
     opts = ['-I', '--all-match', '--name-only', '--ignore-case']
@@ -186,6 +196,7 @@ def get(path: Path) -> Zettel:
 
 
 def get_repr(zet: Zettel, args: AppState) -> str:
+    """Return a printable representation of a zettel."""
     tags = ''
     if args.tags:
         with contextlib.suppress(ValueError):

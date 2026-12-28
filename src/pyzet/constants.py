@@ -1,3 +1,5 @@
+"""Constants shared by all pyzet modules."""
+
 from __future__ import annotations
 
 from importlib import metadata

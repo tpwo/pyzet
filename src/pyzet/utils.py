@@ -1,3 +1,5 @@
+"""Helpers for git, logging, the editor and terminal output."""
+
 from __future__ import annotations
 
 import functools
@@ -40,6 +42,7 @@ def get_git_remote_url(
     origin: str,
     options: Iterable[str] = (),
 ) -> str:
+    """Get URL of a git remote, with 'git@' URLs converted to HTTPS."""
     opts = ('get-url', origin, *options)
     remote = get_git_output(config, 'remote', opts).decode().strip()
 
@@ -51,6 +54,12 @@ def get_git_remote_url(
 def get_git_output(
     config: Config, command: str, options: Iterable[str]
 ) -> bytes:
+    """Call git with a given command and return its stdout.
+
+    If git fails, its error message is shown and pyzet exits. The exception
+    is 'grep', which also fails when nothing matches, so the caller has to
+    handle `CalledProcessError`.
+    """
     repo = config.repo.as_posix()
     cmd = (_get_git_bin(), '-C', repo, command, *options)
     logging.debug('get_git_output: subprocess.run(%s)', cmd)
@@ -79,6 +88,7 @@ def _get_git_bin() -> str:
 
 
 def configure_console_print_utf8() -> None:
+    """Set encoding of stdout to UTF-8."""
     # https://stackoverflow.com/a/60634040/14458327
     if isinstance(sys.stdout, io.TextIOWrapper):  # pragma: no cover
         # If statement is needed to satisfy the type checker:
@@ -87,6 +97,7 @@ def configure_console_print_utf8() -> None:
 
 
 def setup_logger(level: int) -> None:
+    """Set level and message format of the root logger."""
     logging.basicConfig(
         level=level,
         format='%(levelname)s: %(message)s',
@@ -117,6 +128,7 @@ def compute_log_level(verbosity: int) -> int:
 
 
 def sample_config() -> str:
+    """Return contents of a sample config file."""
     return f"""\
 # See https://github.com/tpwo/pyzet for more information.
 #

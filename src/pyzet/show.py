@@ -1,3 +1,5 @@
+"""Logic for printing links to a zettel."""
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -14,6 +16,10 @@ if TYPE_CHECKING:
 
 
 def url(args: AppState, config: Config) -> int:
+    """Print URL to a zettel on its git hosting website.
+
+    The last zettel is used if neither ID nor patterns are given.
+    """
     if args.id is not None:
         zet = zettel.get_from_id(args.id, config.repo)
     elif args.patterns:
@@ -28,6 +34,10 @@ def url(args: AppState, config: Config) -> int:
 
 
 def mdlink(args: AppState, config: Config) -> int:
+    """Print a relative Markdown link to a zettel.
+
+    The last zettel is used if neither ID nor patterns are given.
+    """
     if args.id is not None:
         zet = zettel.get_from_id(args.id, config.repo)
     elif args.patterns:

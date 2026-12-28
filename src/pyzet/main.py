@@ -1,4 +1,6 @@
 # PYTHON_ARGCOMPLETE_OK
+"""Main entry point that runs the chosen command."""
+
 from __future__ import annotations
 
 import argcomplete
@@ -21,6 +23,10 @@ from pyzet.ops import remove_zettel
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run pyzet and return its exit code.
+
+    Arguments are taken from `sys.argv` if `argv` is None.
+    """
     utils.configure_console_print_utf8()
 
     parser = cli.get_parser()
