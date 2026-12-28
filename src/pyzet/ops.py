@@ -164,17 +164,18 @@ def _is_empty(folder: Path) -> bool:
     return not any(Path(folder).iterdir())
 
 
-def add_zettel(config: Config) -> int:
+def add_zettel(config: Config, *, title: str | None = None) -> int:
     """Add zettel and commits changes with zettel title as the message."""
     id_ = datetime.now(tz=UTC).strftime(const.ZULU_DATETIME_FORMAT)
+    contents = _get_new_zettel_contents(config, id_, title)
 
     zettel_dir = Path(config.repo, const.ZETDIR, id_)
     zettel_dir.mkdir(parents=True, exist_ok=True)
 
     zettel_path = Path(zettel_dir, const.ZETTEL_FILENAME)
 
-    with open(zettel_path, 'w+') as file:
-        file.write('')
+    with open(zettel_path, 'w+', encoding='utf-8') as file:
+        file.write(contents)
 
     _open_file(zettel_path, config)
 
@@ -188,11 +189,52 @@ def add_zettel(config: Config) -> int:
         zettel_path.unlink()
         zettel_dir.rmdir()
     else:
+        if config.template is not None:
+            _apply_template_placeholders(zettel_path, id_, zet.title)
         _commit_zettel(config, zettel_path, zet.title)
         logging.info(f"add: zettel created '{zettel_path.absolute()}'")
         print(f'{id_} was created')
 
     return 0
+
+
+def _get_new_zettel_contents(
+    config: Config, id_: str, title: str | None
+) -> str:
+    """Return the initial contents for a newly created zettel."""
+    if config.template is None:
+        if title is None:
+            return ''
+        return f'# {title}\n'
+
+    try:
+        contents = config.template.read_text(encoding='utf-8')
+    except OSError as err:
+        raise SystemExit(
+            f"ERROR: cannot read template '{config.template}': {err.strerror}"
+        ) from err
+
+    return _replace_template_placeholders(contents, id_, title)
+
+
+def _apply_template_placeholders(
+    zettel_path: Path, id_: str, title: str
+) -> None:
+    """Replace placeholders that depend on the edited zettel title."""
+    contents = zettel_path.read_text(encoding='utf-8')
+    rendered = _replace_template_placeholders(contents, id_, title)
+    if rendered != contents:
+        zettel_path.write_text(rendered, encoding='utf-8')
+
+
+def _replace_template_placeholders(
+    contents: str, id_: str, title: str | None
+) -> str:
+    """Replace supported template placeholders in note contents."""
+    rendered = contents.replace('{id}', id_)
+    if title is not None:
+        rendered = rendered.replace('{title}', title)
+    return rendered
 
 
 def edit_zettel(args: AppState, config: Config) -> int:

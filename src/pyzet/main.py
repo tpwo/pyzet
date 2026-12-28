@@ -48,7 +48,7 @@ def _parse_args(args: cli.AppState) -> int:
     if args.command == 'query':
         return ops.query(args, cfg)
     elif args.command == 'add':
-        return add_zettel(cfg)
+        return add_zettel(cfg, title=args.new_title)
     elif args.command == 'edit':
         return edit_zettel(args, cfg)
     elif args.command == 'rm':

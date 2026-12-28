@@ -93,6 +93,32 @@ more about it in the [formatting
 guidelines](https://github.com/tpwo/pyzet/blob/main/docs/zettel-formatting.md#references),
 but note that at this point it's only a convention.
 
+### Templates for new zettels
+
+You can configure a UTF-8 Markdown file as the starting point for every new
+zettel. Add its path to `pyzet.yaml`:
+
+```yaml
+template: template.md
+```
+
+The template can use `{id}` for the generated zettel ID and `{title}` for its
+Markdown title. `{id}` is filled before the editor opens. `{title}` is filled
+after you save the note and close the editor, so it is safe to use it in the
+first heading and in metadata:
+
+```markdown
+# {title}
+
+id: {id}
+title: {title}
+```
+
+You can provide the title before opening the editor with
+`pyzet add --title "My note"`. Relative template paths are resolved from the
+directory containing the config file. If no template is configured,
+`pyzet add` keeps its original empty-note behavior.
+
 Save the file and exit from your editor. You should see a similar
 output:
 

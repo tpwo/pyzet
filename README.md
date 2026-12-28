@@ -49,6 +49,7 @@ looks like this:
 repo: ~/zet
 editor: /usr/bin/vim
 editor_args: []
+# template: template.md
 ```
 
 * `repo`: the location of the ZK Git repo
@@ -58,6 +59,17 @@ editor_args: []
 
 * `editor_args` (default: empty): optional list of CLI arguments which
   should be passed to the editor
+
+* `template` (optional): path to a UTF-8 text file used as the starting
+  contents for new notes. Relative paths are resolved from the directory
+  containing the config file. The `{id}` placeholder is replaced with the
+  new note ID before the editor opens, and `{title}` is replaced with the
+  final Markdown title after the editor closes.
+
+Use `pyzet add --title "A title"` to provide a title before the editor opens.
+Without this option, `{title}` can be left in the template while you enter the
+title in the editor. The existing empty-note behavior is preserved when no
+template is configured.
 
 ### Support for multiple ZK repos
 

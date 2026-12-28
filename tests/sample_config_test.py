@@ -30,6 +30,7 @@ def test_sample_config(capsys):
 repo: ~/zet
 editor: <editor>
 editor_args: []
+# template: template.md
 """
     )
 

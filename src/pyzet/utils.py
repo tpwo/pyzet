@@ -126,7 +126,8 @@ def sample_config() -> str:
 # to use program name directly if it's on your PATH.
 repo: ~/zet
 editor: {get_default_editor()}
-editor_args: []\
+editor_args: []
+# template: template.md\
 """
 
 

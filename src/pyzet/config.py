@@ -21,6 +21,7 @@ class Config(NamedTuple):
     repo: Path
     editor: str
     editor_args: tuple[str, ...]
+    template: Path | None = None
 
 
 def get(args: AppState) -> Config:
@@ -76,8 +77,18 @@ def _process_yaml(
     editor_args = yaml_cfg.get('editor_args', [])
     assert isinstance(editor_args, Iterable)
 
+    template_raw = yaml_cfg.get('template')
+    if template_raw is None:
+        template = None
+    else:
+        assert isinstance(template_raw, str)
+        template = Path(template_raw).expanduser()
+        if not template.is_absolute():
+            template = Path(config_file).expanduser().parent / template
+
     return Config(
         repo=repo,
         editor=editor,
         editor_args=tuple(editor_args),
+        template=template,
     )
