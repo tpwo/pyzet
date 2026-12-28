@@ -178,7 +178,7 @@ def get_parser() -> ArgumentParser:
         '-r',
         '--reverse',
         action='store_true',
-        help='reverse the output (newest first)',
+        help='reverse the output (oldest first)',
     )
 
     tags_parser = subparsers.add_parser(
