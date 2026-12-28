@@ -75,6 +75,7 @@ quote-style = "single"
 
 [tool.ruff.lint]
 extend-select = [
+    "ANN",
     "I",
     "E",
     "F",
@@ -129,6 +130,9 @@ ignore = [
     # where a caller catches it.
     "TRY003",
 ]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "typing.Any".msg = "Use `object` and narrow it with `isinstance`; `Any` turns off type checking."
