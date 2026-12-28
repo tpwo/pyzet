@@ -49,7 +49,7 @@ T = TypeVar('T')
 def populate_args(args_cli: Namespace, parser: ArgumentParser) -> AppState:
     """Populate AppState with values from CLI and parser defaults."""
 
-    def get_initial(name: str) -> T:  # type: ignore[type-var]
+    def get_initial(name: str) -> T:
         """Get initial value from CLI or from parser defaults."""
         try:
             return args_cli.__getattribute__(name)

@@ -81,7 +81,7 @@ def _get_git_bin() -> str:
 def configure_console_print_utf8() -> None:
     # https://stackoverflow.com/a/60634040/14458327
     if isinstance(sys.stdout, io.TextIOWrapper):  # pragma: no cover
-        # If statement is needed to satisfy mypy:
+        # If statement is needed to satisfy the type checker:
         # https://github.com/python/typeshed/issues/3049
         sys.stdout.reconfigure(encoding='utf-8')
 
