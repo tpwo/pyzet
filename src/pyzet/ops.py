@@ -177,7 +177,14 @@ def add_zettel(config: Config) -> int:
     id_ = datetime.now(tz=UTC).strftime(const.ZULU_DATETIME_FORMAT)
 
     zettel_dir = Path(config.repo, const.ZETDIR, id_)
-    zettel_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        zettel_dir.mkdir(parents=True)
+    except FileExistsError as err:
+        # IDs have a resolution of one second.
+        raise SystemExit(
+            f"ERROR: zettel '{id_}' already exists.\n"
+            'Wait a second and try again.'
+        ) from err
 
     zettel_path = Path(zettel_dir, const.ZETTEL_FILENAME)
 

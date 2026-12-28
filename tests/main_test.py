@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import logging
 import subprocess
+from datetime import UTC
+from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
@@ -164,6 +166,30 @@ def test_edit_error_missing_repo_in_yaml():
         msg == "ERROR: field 'repo' missing from"
         " 'testing/pyzet-missing-repo.yaml'."
     )
+
+
+def test_add_error_keeps_zettel_with_same_id(tmp_path):
+    zettel_path = Path(
+        tmp_path, const.ZETDIR, '20211016205158', const.ZETTEL_FILENAME
+    )
+    zettel_path.parent.mkdir(parents=True)
+    zettel_path.write_text('# Test')
+
+    now = datetime(2021, 10, 16, 20, 51, 58, tzinfo=UTC)
+    with (
+        mock.patch.object(ops, 'datetime', **{'now.return_value': now}),
+        mock.patch.object(ops, '_open_file'),
+        mock.patch.object(ops, 'call_git'),
+        pytest.raises(SystemExit) as excinfo,
+    ):
+        main([*TEST_CFG, '--repo', tmp_path.as_posix(), 'add'])
+
+    (msg,) = excinfo.value.args
+    assert msg == (
+        "ERROR: zettel '20211016205158' already exists.\n"
+        'Wait a second and try again.'
+    )
+    assert zettel_path.read_text() == '# Test'
 
 
 @pytest.mark.usefixtures('_set_info_lvl')
