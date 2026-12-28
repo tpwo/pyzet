@@ -12,8 +12,8 @@ import re
 import shutil
 import subprocess
 from collections import Counter
+from datetime import UTC
 from datetime import datetime
-from datetime import timezone
 from glob import glob
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -166,7 +166,7 @@ def _is_empty(folder: Path) -> bool:
 
 def add_zettel(config: Config) -> int:
     """Add zettel and commits changes with zettel title as the message."""
-    id_ = datetime.now(tz=timezone.utc).strftime(const.ZULU_DATETIME_FORMAT)
+    id_ = datetime.now(tz=UTC).strftime(const.ZULU_DATETIME_FORMAT)
 
     zettel_dir = Path(config.repo, const.ZETDIR, id_)
     zettel_dir.mkdir(parents=True, exist_ok=True)

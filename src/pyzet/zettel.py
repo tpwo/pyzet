@@ -5,8 +5,8 @@ import logging
 import os
 import re
 import subprocess
+from datetime import UTC
 from datetime import datetime
-from datetime import timezone
 from pathlib import Path
 from typing import TYPE_CHECKING
 from typing import NamedTuple
@@ -201,7 +201,7 @@ def get_timestamp(id_: str) -> str:
     """Parse zettel ID into a `YYYY-MM-DD HH:MM:SS` str."""
     return (
         datetime.strptime(id_, const.ZULU_DATETIME_FORMAT)
-        .replace(tzinfo=timezone.utc)
+        .replace(tzinfo=UTC)
         .strftime(const.PRETTY_DATETIME_FORMAT)
     )
 

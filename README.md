@@ -14,7 +14,7 @@ stored.
 
 Prerequisites:
 
-* Python 3.10+
+* Python 3.11+
 * Git 2.25+ (but older also should be fine)
 
 Unix and Windows are supported. You can install pyzet with pip:

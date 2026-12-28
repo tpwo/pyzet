@@ -6,8 +6,8 @@ from argparse import ArgumentParser
 from argparse import Namespace
 from argparse import _SubParsersAction
 from dataclasses import dataclass
+from datetime import UTC
 from datetime import datetime
-from datetime import timezone
 from typing import TYPE_CHECKING
 from typing import TypeVar
 
@@ -308,9 +308,7 @@ def valid_id(id_: str) -> str:
             f"'{id_}' is not a valid zettel id ({_get_id_err_details(id_)})"
         )
     try:
-        datetime.strptime(id_, const.ZULU_DATETIME_FORMAT).replace(
-            tzinfo=timezone.utc
-        )
+        datetime.strptime(id_, const.ZULU_DATETIME_FORMAT).replace(tzinfo=UTC)
     except ValueError as err:
         raise argparse.ArgumentTypeError(
             f"'{id_}' is not a valid zettel id"
