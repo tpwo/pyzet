@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 * Support for Python 3.10, which reached its end of life
 
+### Fixed
+
+* Show an error instead of a traceback when `--config` points to a directory
+
 ## [0.14.0] -- 2026-05-31
 
 ### Added

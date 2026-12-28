@@ -25,12 +25,19 @@ class Config(NamedTuple):
 
 def get(args: AppState) -> Config:
     """Get config from YAML."""
+    config_path = Path(args.config)
+    # An empty path also ends up here, because `Path('')` is the current folder.
+    if config_path.is_dir():
+        raise SystemExit(
+            f"ERROR: config path '{config_path.as_posix()}' is a directory.\n"
+            "Use '--config' flag with a path to a file."
+        )
     try:
-        with Path(args.config).open() as file:
+        with config_path.open() as file:
             yaml_cfg = yaml.safe_load(file)
     except FileNotFoundError as err:
         raise SystemExit(
-            f"ERROR: config file at '{Path(args.config).as_posix()}' "
+            f"ERROR: config file at '{config_path.as_posix()}' "
             "not found.\nAdd it or use '--config' flag."
         ) from err
     config = _process_yaml(yaml_cfg, args.config, args.repo)

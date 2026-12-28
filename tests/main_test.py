@@ -123,6 +123,19 @@ def test_init_error_config_file_missing():
     )
 
 
+@pytest.mark.parametrize(
+    ('config_path', 'shown_path'), [('', '.'), ('testing', 'testing')]
+)
+def test_config_error_path_is_directory(config_path: str, shown_path: str):
+    with pytest.raises(SystemExit) as excinfo:
+        main(['--config', config_path, 'list'])
+    (msg,) = excinfo.value.args
+    assert (
+        msg == f"ERROR: config path '{shown_path}' is a directory.\n"
+        "Use '--config' flag with a path to a file."
+    )
+
+
 def test_edit_error_editor_not_found():
     with (
         pytest.raises(SystemExit) as excinfo,
