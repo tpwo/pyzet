@@ -41,7 +41,7 @@ namespaces = false
 plugins = ["covdefaults"]
 
 [tool.coverage.report]
-fail_under = 1
+fail_under = 80
 
 [tool.mypy]
 check_untyped_defs = true
