@@ -107,12 +107,6 @@ extend-select = [
     "RUF",
 ]
 ignore = [
-    "D100",
-    "D103",
-    "D104",
-    "D107",
-    "D203",
-    "D213",
     "E501",
     "ISC001",
     "LOG015",
@@ -124,7 +118,10 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["ANN"]
+"tests/**" = ["ANN", "D1"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "typing.Any".msg = "Use `object` and narrow it with `isinstance`; `Any` turns off type checking."
