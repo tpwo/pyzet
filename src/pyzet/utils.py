@@ -142,12 +142,7 @@ editor_args: []\
 
 
 def get_default_editor() -> str:
-    """Get default editor PATH.
-
-    On Windows it's the default path to Vim bundled with Git for Windows.
-
-    On different systems (i.e. Unix) we refer to `EDITOR`, and then `VISUAL` env vars.
-    """
+    """Get default editor from `EDITOR`, and then `VISUAL` env var."""
     if editor := os.getenv('EDITOR'):
         return editor
     if visual := os.getenv('VISUAL'):
