@@ -417,7 +417,9 @@ remotes = (
 
 @pytest.mark.parametrize(('raw', 'output'), remotes)
 def test_remote(raw, output, pyzet_init, capfd):
-    subprocess.run(('git', '-C', pyzet_init, 'remote', 'add', 'origin', raw))
+    subprocess.run(
+        ('git', '-C', pyzet_init, 'remote', 'add', 'origin', raw), check=True
+    )
 
     main([*TEST_CFG, '--repo', pyzet_init, 'remote'])
 
@@ -429,7 +431,9 @@ def test_remote(raw, output, pyzet_init, capfd):
 
 @pytest.mark.parametrize(('raw', 'output'), remotes)
 def test_remote_custom_origin(raw, output, pyzet_init, capfd):
-    subprocess.run(('git', '-C', pyzet_init, 'remote', 'add', 'foo', raw))
+    subprocess.run(
+        ('git', '-C', pyzet_init, 'remote', 'add', 'foo', raw), check=True
+    )
 
     test_cmd = [*TEST_CFG, '--repo', pyzet_init, 'remote', '--name', 'foo']
     main(test_cmd)
@@ -441,7 +445,9 @@ def test_remote_custom_origin(raw, output, pyzet_init, capfd):
 
 
 def test_remote_wrong_name(pyzet_init):
-    subprocess.run(('git', '-C', pyzet_init, 'remote', 'add', 'origin', 'foo'))
+    subprocess.run(
+        ('git', '-C', pyzet_init, 'remote', 'add', 'origin', 'foo'), check=True
+    )
     with pytest.raises(SystemExit) as excinfo:
         main([*TEST_CFG, '--repo', pyzet_init, 'remote', '--name', 'FOOBAR'])
     (msg,) = excinfo.value.args

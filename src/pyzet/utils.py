@@ -30,7 +30,7 @@ def call_git(
         path = config.repo
     cmd = (_get_git_bin(), '-C', path.as_posix(), command, *options)
     logging.debug('call_git: subprocess.run(%s)', cmd)
-    res = subprocess.run(cmd)
+    res = subprocess.run(cmd, check=False)
 
     return res.returncode
 

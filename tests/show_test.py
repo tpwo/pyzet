@@ -48,7 +48,9 @@ def test_mdlink(capsys):
     ],
 )
 def test_url(raw, expected, pyzet_init, capsys):
-    subprocess.run(('git', '-C', pyzet_init, 'remote', 'add', 'origin', raw))
+    subprocess.run(
+        ('git', '-C', pyzet_init, 'remote', 'add', 'origin', raw), check=True
+    )
     id_ = '20211016205159'
     test_zettel = Path(pyzet_init, const.ZETDIR, id_)
     test_zettel.mkdir(parents=True)

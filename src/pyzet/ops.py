@@ -279,7 +279,7 @@ def _open_file(filename: Path, config: Config) -> None:
         raise SystemExit(f"ERROR: editor '{editor_path}' cannot be found.")
     try:
         cmd = (config.editor, *config.editor_args, filename.as_posix())
-        subprocess.run(cmd)
+        subprocess.run(cmd, check=False)
     except FileNotFoundError as err:
         raise SystemExit(
             f'ERROR: cannot open {filename.as_posix()} with {editor_path}.'
@@ -389,7 +389,11 @@ def _get_wc_output(config: Config) -> tuple[int, int, int]:
     repo = config.repo.as_posix()
     files = glob(f'{repo}/{const.ZETDIR}/**/*.md', recursive=True)
     cmd = ('wc', *files)
-    wc_out = subprocess.run(cmd, capture_output=True).stdout.decode().strip()
+    wc_out = (
+        subprocess.run(cmd, capture_output=True, check=False)
+        .stdout.decode()
+        .strip()
+    )
     last_line = wc_out.split('\n')[-1].strip()
     lines, words, bytes_, _ = last_line.split()
     return int(lines), int(words), int(bytes_)
