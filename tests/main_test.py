@@ -301,7 +301,7 @@ def test_list_warning_empty_folder(tmp_path, caplog):
 
     zettel2 = Path(tmp_path, const.ZETDIR, '20211016205159')
     zettel2.mkdir(parents=True)
-    with open(Path(zettel2, const.ZETTEL_FILENAME), 'w') as file:
+    with Path(zettel2, const.ZETTEL_FILENAME).open('w') as file:
         file.write('# Test')
 
     main([*TEST_CFG, '--repo', tmp_path.as_posix(), 'list'])

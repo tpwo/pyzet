@@ -26,7 +26,7 @@ class Config(NamedTuple):
 def get(args: AppState) -> Config:
     """Get config from YAML."""
     try:
-        with open(args.config) as file:
+        with Path(args.config).open() as file:
             yaml_cfg = yaml.safe_load(file)
     except FileNotFoundError as err:
         raise SystemExit(

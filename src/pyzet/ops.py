@@ -14,7 +14,6 @@ import subprocess
 from collections import Counter
 from datetime import UTC
 from datetime import datetime
-from glob import glob
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -176,7 +175,7 @@ def add_zettel(config: Config) -> int:
 
     zettel_path = Path(zettel_dir, const.ZETTEL_FILENAME)
 
-    with open(zettel_path, 'w+') as file:
+    with zettel_path.open('w+') as file:
         file.write('')
 
     _open_file(zettel_path, config)
@@ -389,9 +388,8 @@ def _get_wc_output(config: Config) -> tuple[int, int, int]:
     wc output shows total number of lines, words, and bytes in the last
     line, so we parse it to get out the value.
     """
-    repo = config.repo.as_posix()
-    files = glob(f'{repo}/{const.ZETDIR}/**/*.md', recursive=True)
-    cmd = ('wc', *files)
+    files = Path(config.repo, const.ZETDIR).glob('**/*.md')
+    cmd = ('wc', *(file.as_posix() for file in files))
     wc_out = (
         subprocess.run(cmd, capture_output=True, check=False)
         .stdout.decode()

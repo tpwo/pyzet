@@ -76,6 +76,7 @@ extend-select = [
     "B",
     "SIM",
     "PT",
+    "PTH",
     "D",
     "N",
     "FBT",

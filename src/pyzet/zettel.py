@@ -268,7 +268,7 @@ def _get_first_and_last_line(path: Path) -> tuple[str, str]:
     Reference:
     https://stackoverflow.com/a/54278929/14458327
     """
-    with open(path, 'rb') as file:
+    with path.open('rb') as file:
         title_line = file.readline().decode('utf-8')
         try:
             file.seek(-2, os.SEEK_END)

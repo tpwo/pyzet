@@ -54,7 +54,7 @@ def test_url(raw, expected, pyzet_init, capsys):
     id_ = '20211016205159'
     test_zettel = Path(pyzet_init, const.ZETDIR, id_)
     test_zettel.mkdir(parents=True)
-    with open(Path(test_zettel, const.ZETTEL_FILENAME), 'w') as file:
+    with Path(test_zettel, const.ZETTEL_FILENAME).open('w') as file:
         file.write('# Test')
 
     main([*TEST_CFG, '--repo', pyzet_init, 'url', '--id', id_])
