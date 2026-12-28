@@ -63,4 +63,7 @@ def _get_zettel_url(repo_url: str, branch: str, id_: str) -> str:
         return f'{repo_url}/-/tree/{branch}/{const.ZETDIR}/{id_}'
     if 'bitbucket.org' in repo_url:
         return f'{repo_url}/src/{branch}/{const.ZETDIR}/{id_}'
-    raise NotImplementedError
+    raise SystemExit(
+        f"ERROR: cannot get zettel URL for remote '{repo_url}'.\n"
+        'Only GitHub, GitLab and Bitbucket are supported.'
+    )

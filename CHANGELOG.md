@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 * Remove leftovers of the `pyzet print` command, which crashed and was still listed in `--help`
 * Show the real commit message in the log when a zettel is committed
 * Show an error instead of overwriting a zettel when `pyzet add` runs twice within the same second
+* Show an error instead of a traceback when `pyzet url` does not support the git hosting of a remote
 
 ## [0.14.0] -- 2026-05-31
 

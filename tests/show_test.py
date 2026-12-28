@@ -62,3 +62,24 @@ def test_url(raw, expected, pyzet_init, capsys):
     out, err = capsys.readouterr()
     assert out == expected + '\n'
     assert err == ''
+
+
+def test_url_error_unsupported_hosting(pyzet_init):
+    remote = 'https://example.com/user/repo'
+    subprocess.run(
+        ('git', '-C', pyzet_init, 'remote', 'add', 'origin', remote),
+        check=True,
+    )
+    id_ = '20211016205159'
+    zettel_path = Path(pyzet_init, const.ZETDIR, id_, const.ZETTEL_FILENAME)
+    zettel_path.parent.mkdir(parents=True)
+    zettel_path.write_text('# Test')
+
+    with pytest.raises(SystemExit) as excinfo:
+        main([*TEST_CFG, '--repo', pyzet_init, 'url', '--id', id_])
+
+    (msg,) = excinfo.value.args
+    assert msg == (
+        f"ERROR: cannot get zettel URL for remote '{remote}'.\n"
+        'Only GitHub, GitLab and Bitbucket are supported.'
+    )
