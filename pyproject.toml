@@ -29,6 +29,13 @@ content-type = "text/markdown"
 [project.scripts]
 pyzet = "pyzet.main:main"
 
+[dependency-groups]
+dev = [
+    "covdefaults",
+    "coverage",
+    "pytest",
+]
+
 [tool.setuptools]
 package-dir = { "" = "src" }
 include-package-data = false
