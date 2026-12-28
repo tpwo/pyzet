@@ -40,6 +40,7 @@ class AppState:
     path: Path
     name: str
     branch: str
+    new_title: str | None
     verbose: int
 
 
@@ -75,6 +76,7 @@ def populate_args(args_cli: Namespace, parser: ArgumentParser) -> AppState:
         path=get_initial('path'),
         name=get_initial('name'),
         branch=get_initial('branch'),
+        new_title=get_initial('new_title'),
         verbose=get_initial('verbose'),
     )
     logging.info(f'populate_args: {state}')
@@ -125,7 +127,12 @@ def get_parser() -> ArgumentParser:
         help='initial branch name (default: %(default)s)',
     )
 
-    subparsers.add_parser('add', help='add a new zettel')
+    add_parser = subparsers.add_parser('add', help='add a new zettel')
+    add_parser.add_argument(
+        '--title',
+        dest='new_title',
+        help='provide the initial title for the new zettel',
+    )
 
     url_parser = subparsers.add_parser('url', help='get URL to a zettel')
     url_parser.add_argument(

@@ -143,6 +143,75 @@ def test_edit_error_missing_repo_in_yaml():
     )
 
 
+def test_add_with_template_and_title(tmp_path, capsys):
+    repo = Path(tmp_path, 'repo')
+    Path(repo, const.ZETDIR).mkdir(parents=True)
+    template = Path(tmp_path, 'template.md')
+    template.write_text('# {title}\n\nIdentifier: {id}\n', encoding='utf-8')
+    config = Path(tmp_path, const.CONFIG_FILE)
+    config.write_text(
+        f'repo: {repo.as_posix()}\n'
+        f'editor: editor\ntemplate: {template.name}\n',
+        encoding='utf-8',
+    )
+
+    def edit_file(path, _config):
+        initial = path.read_text(encoding='utf-8')
+        assert initial.startswith('# A template note')
+        assert '{id}' not in initial
+
+    with (
+        mock.patch('pyzet.ops._open_file', side_effect=edit_file),
+        mock.patch('pyzet.ops._commit_zettel'),
+    ):
+        main(['-c', config.as_posix(), 'add', '--title', 'A template note'])
+
+    out, err = capsys.readouterr()
+    assert err == ''
+    assert out.endswith(' was created\n')
+    created = next(Path(repo, const.ZETDIR).iterdir()) / const.ZETTEL_FILENAME
+    assert created.read_text(encoding='utf-8') == (
+        '# A template note\n\nIdentifier: ' + created.parent.name + '\n'
+    )
+
+
+def test_add_applies_title_after_editing_template(tmp_path):
+    repo = Path(tmp_path, 'repo')
+    Path(repo, const.ZETDIR).mkdir(parents=True)
+    template = Path(tmp_path, 'template.md')
+    template.write_text(
+        '# {title}\n\nTitle: {title}\nIdentifier: {id}\n',
+        encoding='utf-8',
+    )
+    config = Path(tmp_path, const.CONFIG_FILE)
+    config.write_text(
+        f'repo: {repo.as_posix()}\n'
+        f'editor: editor\ntemplate: {template.name}\n',
+        encoding='utf-8',
+    )
+
+    def edit_file(path, _config):
+        path.write_text(
+            path.read_text(encoding='utf-8').replace(
+                '# {title}', '# Entered in the editor'
+            ),
+            encoding='utf-8',
+        )
+
+    with (
+        mock.patch('pyzet.ops._open_file', side_effect=edit_file),
+        mock.patch('pyzet.ops._commit_zettel'),
+    ):
+        main(['-c', config.as_posix(), 'add'])
+
+    created = next(Path(repo, const.ZETDIR).iterdir()) / const.ZETTEL_FILENAME
+    assert created.read_text(encoding='utf-8') == (
+        '# Entered in the editor\n\n'
+        'Title: Entered in the editor\n'
+        f'Identifier: {created.parent.name}\n'
+    )
+
+
 def test_list(capsys):
     main([*TEST_CFG, 'list'])
 
