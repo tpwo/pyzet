@@ -121,6 +121,9 @@ ignore = [
     "TRY003",
 ]
 
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"typing.Any".msg = "Use `object` and narrow it with `isinstance`; `Any` turns off type checking."
+
 [tool.ruff.lint.isort]
 required-imports = ["from __future__ import annotations"]
 force-single-line = true
