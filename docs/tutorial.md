@@ -47,9 +47,12 @@ will be enough).
 
 Probably, a convenient approach for creating a Git remote is to create a
 private `zet` repository on any online Git hosting of your choice. Then,
-you can easily point to it with this command:
+you can easily point to it with this Git command:
 
-    pyzet remote add origin https://some-git-hosting/your-username/zet
+    git -C ~/zet remote add origin https://some-git-hosting/your-username/zet
+
+After that, `pyzet remote` shows the URL of this remote (SSH URLs like
+`git@...` are shown as HTTPS).
 
 Pyzet comes with a few more commands that allow for easier interaction
 with Git, and they will be discussed later in this tutorial.
@@ -64,9 +67,10 @@ to the config file:
 
     editor: <path-to-your-editor>
 
-Not every editor might work seamlessly with pyzet. In the [main
-readme](https://github.com/tpwo/pyzet#supported-editors) you can see
-a list of editors with some comments about their compatibility.
+Not every editor might work seamlessly with pyzet. In the [supported
+editors](https://github.com/tpwo/pyzet/blob/main/docs/supported-editors.md)
+document you can see a list of editors with some comments about their
+compatibility.
 
 Once you're happy with the text editor, add some example text using
 [Markdown](https://commonmark.org/) syntax:
@@ -97,12 +101,12 @@ Save the file and exit from your editor. You should see a similar
 output:
 
     $ pyzet add
-    20220126232605 was created
     [main (root-commit) 7d40260] This is my first zettel created with pyzet
     1 file changed, 14 insertions(+)
     create mode 100644 docs/20220126232605/README.md
+    20220126232605 was created
 
-Now, you can run `pyzet edit` to open your once more.
+Now, you can run `pyzet edit` to open your zettel once more.
 Here you can edit it.
 
 Now, let's make a second zettel with `pyzet add`:
@@ -122,7 +126,7 @@ Again, you can show it with `pyzet edit`.
 You might ask, "well, how can I show the first zettel now?". The
 behavior of `pyzet edit` is simple: by default it shows the zettel with
 the highest ID (i.e. the last one). To see older zettels, you have to
-provide an ID.
+point to them, e.g. with an ID.
 
 But how can you obtain the ID of the first zettel? It's a pretty long
 number, right?
@@ -165,9 +169,9 @@ now paste it to the `edit` command:
 
 Usually it's much easier to use keywords instead:
 
-    $ pyzet edit first
+    $ pyzet edit terminal
     [1] 2022-01-26 23:26:05 -- This is my first zettel created with pyzet
-    Continue? (Y/n):    # <press enter to continue or anything else to abort>
+    Continue? (Y/n):    # <enter `n` to abort, or press enter to continue>
 
 If multiple zettels share the same keyword, you're presented with a list to choose from.
 Newest zettels are always showed first:
@@ -192,8 +196,8 @@ As you might saw, we added some tags in our zettels. There is a `pyzet
 tags` command that allows you to interact with them:
 
     $ pyzet tags
-    1       #example-tag
     2       #tutorial
+    1       #example-tag
 
 The number shows how many times each tag was used in your Zettelkasten
 repository. You can use it to maintain more coherent tag naming over
@@ -203,17 +207,19 @@ time. There are also some additional options, you can see them with
 ## Removing zettels
 
 There is also `pyzet rm` command that allows you to remove a zettel.
-It's a bit different: you have to provide the ID each time, even for the
-newest zettel, e.g. to remove my second zettel we should run the
-following:
+You choose the zettel in the same way as with `pyzet edit`: provide its
+ID with `--id`, or use keywords. Without either, it takes the newest
+zettel. It always asks for confirmation. E.g. to remove my second zettel
+we can run the following:
 
     $ pyzet rm --id 20220126232716
-    20220126232716 will be deleted including all files that might be inside. Are you sure? (y/N): y
+    20220126232716 `This is my second zettel` will be deleted including all files that might be inside.
+    Are you sure? (y/N): y
     /home/<your-username>/zet/docs/20220126232716/README.md was removed
     [main 009b935] RM: This is my second zettel
     1 file changed, 7 deletions(-)
     delete mode 100644 docs/20220126232716/README.md
-    /home/<your-username>/zet/docs/20220126232716 was removed
+    20220126232716 was removed
 
 As you can see, we had to confirm the deletion with `y` (capitalization
 matters). Pressing `Enter` or any other key will abort the process.
@@ -245,7 +251,7 @@ your Git configuration including name, email, and remote is correct.
 Once you're ready, you can try out these commands:
 
 * `pyzet push` -- runs `git push` in your ZK repo
-* `pyzet pull` -- runs `git pull` in your ZK repo
+* `pyzet pull` -- runs `git pull --rebase` in your ZK repo
 
 By default, these commands probably won't work for you because you have
 to tell Git which remote branch it should track. If you're new to Git,
@@ -258,6 +264,10 @@ You have to note that there is a special syntax for passing flags to Git
 interaction commands. A flag is an argument that starts with either a
 single dash `-` or a double dash `--`, e.g. `-f` / `--force` for Git
 force push to a remote.
+
+This works for `pyzet status` and `pyzet push`, and also for `pyzet grep`
+which is described later. `pyzet pull` and `pyzet remote` don't accept Git
+flags.
 
 To pass these flags to a Git executable you have to tell pyzet not to
 parse them on its own.
@@ -274,24 +284,20 @@ E.g. to do the mentioned force push with `pyzet push` you have to:
 Note that there is some freedom regarding the exact placement of `--`
 argument.
 
-E.g. we can bring back `pyzet remote` command. To add a new remote we
-used the following command:
+E.g. to push the `main` branch to `origin`, and add a `--tags` flag, you
+can use any of the following:
 
-    pyzet remote add origin https://some-git-hosting/your-username/zet
+    pyzet push -- origin main --tags
+    pyzet push origin -- main --tags
+    pyzet push origin main -- --tags
 
-And to add, for example, a `--tags` flag to `pyzet remote add` you have
-to use either of the following:
+At the end, the only thing to remember is to include `--` after the pyzet
+command (here: `push`), and before the first **Git flag**. So, the
+following **won't work**:
 
-    pyzet remote add origin -- --tags https://some-git-hosting/your-username/zet
-    pyzet remote add -- origin --tags https://some-git-hosting/your-username/zet
-    pyzet remote -- add origin --tags https://some-git-hosting/your-username/zet
-
-At the end, the only thing to remember is to include `--` before any
-**Git flag**, but after the main action keyword (here: `remote`). So,
-the following **won't work**:
-
-    pyzet remote add origin --tags -- https://some-git-hosting/your-username/zet # ERROR
-    pyzet -- remote add origin --tags https://some-git-hosting/your-username/zet # ERROR
+    pyzet push origin main --tags # ERROR
+    pyzet push origin --tags -- main # ERROR
+    pyzet -- push origin main --tags # ERROR
 
 ### Git interaction summary
 
@@ -309,7 +315,7 @@ Grep is your friend when you try to look for something in your ZK repo.
 `pyzet grep` command works by running `git grep` with some handy default
 flags.
 
-Unlike `pyzet remote|status|push|pull`, this command offers some
+Unlike `pyzet status|push|pull`, this command offers some
 additional options, and you can check them out with `pyzet grep --help`.
 
 You can still pass custom options directly to `git grep` with `--`, as
@@ -320,19 +326,20 @@ are already tracked by Git.
 
 ### Simple example
 
-Now, let's try running a grep search in our repo. Let's use `zettel` as
-a search pattern:
+Now, let's try running a grep search in our repo. This example assumes
+that both zettels are still there (i.e. the second one wasn't removed).
+Let's use `zettel` as a search pattern:
 
     $ pyzet grep zettel
-    20220123233028/README.md
-    # This is my second zettel
-
     20220126232605/README.md
     # This is my first zettel created with pyzet
     The above line is the title of this zettel, and this is part of
     its contents. It's a good practice to wrap lines like that, so zettels
 
-As you can see, we've got three matches in our two files. In your
+    20220126232716/README.md
+    # This is my second zettel
+
+As you can see, we've got four matches in our two files. In your
 output, you should also see some nice coloring (e.g. matched pattern
 colored with red) if only your terminal configuration supports it.
 

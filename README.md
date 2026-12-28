@@ -23,11 +23,18 @@ Unix and Windows are supported. You can install pyzet with pip:
 
 ## Tutorial
 
-For the quick setup for the either platform (make sure to create missing
-folders):
+For the quick setup, first set the `EDITOR` or `VISUAL` env variable:
+`pyzet sample-config` puts its value into the config file, and fails
+without it. Then run the command for your platform (make sure to create
+missing folders).
 
-    pyzet sample-config unix > ~/.config/pyzet/pyzet.yaml
-    pyzet sample-config windows | Set-Content ~/.config/pyzet/pyzet.yaml
+Unix:
+
+    pyzet sample-config > ~/.config/pyzet/pyzet.yaml
+
+Windows (PowerShell):
+
+    pyzet sample-config | Set-Content ~/.config/pyzet/pyzet.yaml
 
 Run `pyzet init` to create Git repo.
 
