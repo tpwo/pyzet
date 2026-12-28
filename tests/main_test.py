@@ -8,6 +8,7 @@ from unittest import mock
 import pytest
 
 import pyzet.constants as const
+from pyzet import ops
 from pyzet.main import main
 from tests.conftest import TEST_CFG
 
@@ -163,6 +164,22 @@ def test_edit_error_missing_repo_in_yaml():
         msg == "ERROR: field 'repo' missing from"
         " 'testing/pyzet-missing-repo.yaml'."
     )
+
+
+@pytest.mark.usefixtures('_set_info_lvl')
+def test_rm_logs_commit_message(tmp_path, caplog):
+    id_ = '20211016205158'
+    zettel_path = Path(tmp_path, const.ZETDIR, id_, const.ZETTEL_FILENAME)
+    zettel_path.parent.mkdir(parents=True)
+    zettel_path.write_text('# Test')
+
+    with (
+        mock.patch('builtins.input', return_value='y'),
+        mock.patch.object(ops, 'call_git'),
+    ):
+        main([*TEST_CFG, '--repo', tmp_path.as_posix(), 'rm', '--id', id_])
+
+    assert "with message 'RM: Test'" in caplog.text
 
 
 def test_list(capsys):
