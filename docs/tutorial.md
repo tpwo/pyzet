@@ -110,7 +110,7 @@ Now, let's make a second zettel with `pyzet add`:
 ```markdown
 # This is my second zettel
 
-A short one :D
+A short one linking to my [first note](../20220126232605).
 
 Tags:
 
@@ -139,6 +139,16 @@ Passing `--no-pretty` shows actual folder names in `docs` folder of your zet rep
     $ pyzet list --no-pretty
     20220126232716 -- This is my second zettel
     20220126232605 -- This is my first zettel created with pyzet
+
+To see which other zettels link to the first one, run:
+
+    $ pyzet list --links-to 20220126232605
+    2022-01-26 23:27:16 -- This is my second zettel
+
+This looks for relative Markdown links like
+`[first note](../20220126232605)` in the text of each zettel.
+Links to the note's README and to a section also work. A zettel appears
+only once, even when it links to the same note several times.
 
 As you might have guessed, these numbers are not random.
 They follow special timestamp format that consists of the current

@@ -206,6 +206,17 @@ def get_timestamp(id_: str) -> str:
     )
 
 
+def links_to(zet: Zettel, target: str) -> bool:
+    """Check for relative Markdown links to another zettel."""
+    if zet.id == target:
+        return False
+    pattern = re.compile(
+        rf'\]\(\.\./{re.escape(target)}(?:/(?:README\.md)?)?(?:#[^)\s]*)?\)'
+    )
+    with zet.path.open(encoding='utf-8', errors='replace') as file:
+        return any(pattern.search(line) for line in file)
+
+
 def get_md_link(zet: Zettel) -> str:
     """Return a representation of a zettel that is a relative Markdown link.
 

@@ -452,3 +452,54 @@ def test_remote_wrong_name(pyzet_init):
         main([*TEST_CFG, '--repo', pyzet_init, 'remote', '--name', 'FOOBAR'])
     (msg,) = excinfo.value.args
     assert msg == "GIT ERROR:\nerror: No such remote 'FOOBAR'"
+
+
+def test_list_links_to(tmp_path, capsys):
+    target = '20211016205158'
+    notes = {
+        target: f'[self](../{target})',
+        '20211016205159': f'[a](../{target}) and [b](../{target})',
+        '20211016205200': f'[c](../{target}/README.md#heading)',
+        '20211016205201': f'{target} [other](../{target}0)',
+    }
+    for id_, body in notes.items():
+        folder = tmp_path / const.ZETDIR / id_
+        folder.mkdir(parents=True)
+        (folder / const.ZETTEL_FILENAME).write_text(f'# Note\n\n{body}\n')
+
+    argv = [*TEST_CFG, '--repo', str(tmp_path), 'list', '--no-pretty']
+    main([*argv, '--links-to', target])
+    assert capsys.readouterr().out.splitlines() == [
+        '20211016205200 -- Note',
+        '20211016205159 -- Note',
+    ]
+    main([*argv, '--links-to', target, '--reverse'])
+    assert capsys.readouterr().out.splitlines() == [
+        '20211016205159 -- Note',
+        '20211016205200 -- Note',
+    ]
+    main([*argv, '--links-to', '20211016205159'])
+    assert capsys.readouterr().out == ''
+
+
+def test_list_links_to_unknown_id():
+    with pytest.raises(SystemExit) as excinfo:
+        main([*TEST_CFG, 'list', '--links-to', '20220126232605'])
+    (msg,) = excinfo.value.args
+    assert msg == "ERROR: zettel '20220126232605' doesn't exist."
+
+
+def test_list_links_to_non_utf8_body(tmp_path, capsys):
+    target = '20211016205158'
+    source = '20211016205159'
+    for id_, content in (
+        (target, b'# Target\n'),
+        (source, b'# Source\n\n\xff\n[link](../20211016205158)\n'),
+    ):
+        folder = tmp_path / const.ZETDIR / id_
+        folder.mkdir(parents=True)
+        (folder / const.ZETTEL_FILENAME).write_bytes(content)
+
+    argv = [*TEST_CFG, '--repo', str(tmp_path), 'list', '--no-pretty']
+    assert main([*argv, '--links-to', target]) == 0
+    assert capsys.readouterr().out == f'{source} -- Source\n'

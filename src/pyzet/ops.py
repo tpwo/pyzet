@@ -101,11 +101,15 @@ def list_zettels(args: AppState, path: Path) -> int:
 
     By default they're displayed in a descending order, but it can be reversed.
     """
+    if args.id is not None:
+        zettel.get_from_id(args.id, path)
+
     lines = [
         zettel.get_repr(zet, args)
         for zet in zettel.get_all(
             Path(path, const.ZETDIR), is_reversed=args.reverse
         )
+        if args.id is None or zettel.links_to(zet, args.id)
     ]
     if lines:
         page_output('\n'.join(lines))
