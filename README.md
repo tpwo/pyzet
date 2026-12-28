@@ -66,6 +66,18 @@ editor_args: []
 * `editor_args` (default: empty): optional list of CLI arguments which
   should be passed to the editor
 
+* `grep_accent_insensitive` (default: `false`): enable two-way
+  accent-insensitive search by default in `pyzet grep` (can be turned
+  off for a single search with `--no-accent-insensitive`)
+
+* `grep_languages` (default: empty): optional list of built-in language
+  tables for accent-insensitive grep (`pl`, `de`, `fr`, `es`, `cs`);
+  when empty, a universal Latin table is used
+
+* `grep_mappings` (default: empty): optional map of custom
+  `non_ascii: ascii` pairs (for example, `ß: ss`) that extend the
+  configured languages or the default Latin table
+
 ### Support for multiple ZK repos
 
 You can have multiple repos, and only a single config file, because

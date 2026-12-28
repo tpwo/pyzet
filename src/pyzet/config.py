@@ -21,6 +21,9 @@ class Config(NamedTuple):
     repo: Path
     editor: str
     editor_args: tuple[str, ...]
+    grep_languages: tuple[str, ...] = ()
+    grep_mappings: tuple[tuple[str, str], ...] = ()
+    grep_accent_insensitive: bool = False
 
 
 def get(args: AppState) -> Config:
@@ -33,7 +36,7 @@ def get(args: AppState) -> Config:
             "Use '--config' flag with a path to a file."
         )
     try:
-        with config_path.open() as file:
+        with config_path.open(encoding='utf-8') as file:
             yaml_cfg = yaml.safe_load(file)
     except FileNotFoundError as err:
         raise SystemExit(
@@ -83,8 +86,28 @@ def _process_yaml(
     editor_args = yaml_cfg.get('editor_args', [])
     assert isinstance(editor_args, Iterable)
 
+    grep_languages_raw = yaml_cfg.get('grep_languages')
+    if grep_languages_raw is None:
+        grep_languages_raw = []
+    assert isinstance(grep_languages_raw, list)
+    grep_languages = tuple(str(lang) for lang in grep_languages_raw)
+
+    grep_mappings_raw = yaml_cfg.get('grep_mappings')
+    if grep_mappings_raw is None:
+        grep_mappings_raw = {}
+    assert isinstance(grep_mappings_raw, dict)
+    grep_mappings = tuple(
+        (str(k), str(v)) for k, v in grep_mappings_raw.items()
+    )
+
+    grep_accent_insensitive = yaml_cfg.get('grep_accent_insensitive', False)
+    assert isinstance(grep_accent_insensitive, bool)
+
     return Config(
         repo=repo,
         editor=editor,
         editor_args=tuple(editor_args),
+        grep_languages=grep_languages,
+        grep_mappings=grep_mappings,
+        grep_accent_insensitive=grep_accent_insensitive,
     )
