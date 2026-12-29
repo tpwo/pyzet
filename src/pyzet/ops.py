@@ -11,6 +11,7 @@ import logging
 import re
 import shutil
 import subprocess
+import sys
 from collections import Counter
 from datetime import UTC
 from datetime import datetime
@@ -215,12 +216,7 @@ def add_zettel(config: Config) -> int:
 
 def edit_zettel(args: AppState, config: Config) -> int:
     """Edits zettel and commits changes with 'ED:' in the message."""
-    if args.id is not None:
-        zet = zettel.get_from_id(args.id, config.repo)
-    elif args.patterns:
-        zet = zettel.select_from_grep(args, config)
-    else:
-        zet = zettel.get_last(config.repo)
+    zet = zettel.select(args, config)
 
     _open_file(zet.path, config)
 
@@ -306,12 +302,7 @@ def _open_file(filename: Path, config: Config) -> None:
 
 def remove_zettel(args: AppState, config: Config) -> int:
     """Remove zettel and commits changes with 'RM:' in the message."""
-    if args.id is not None:
-        zet = zettel.get_from_id(args.id, config.repo)
-    elif args.patterns:
-        zet = zettel.select_from_grep(args, config, skip_confirmation=True)
-    else:
-        zet = zettel.get_last(config.repo)
+    zet = zettel.select(args, config, skip_confirmation=True)
     prompt = (
         f'{zet.id} `{zet.title}` will be deleted including all files '
         'that might be inside.\nAre you sure? (y/N): '
@@ -325,14 +316,20 @@ def remove_zettel(args: AppState, config: Config) -> int:
     # All files in given zettel folder are removed one by one. This
     # might be slower than shutil.rmtree() but gives nice log entry for
     # each file.
-    removed: list[Path] = []
     for file in zet.path.parent.iterdir():
         file.unlink()
-        removed.append(file)
         logging.info(f"remove: delete '{file}'")
         print(f'{file} was removed')
 
-    _commit_zettel(config, zet.path, f'RM: {zet.title}', paths=removed)
+    # `-u` stages only deletions of files known to git, so untracked files
+    # that were removed as well (e.g. `.DS_Store`) don't make `git add` fail.
+    folder = zet.path.parent.as_posix()
+    _commit_zettel(
+        config,
+        zet.path,
+        f'RM: {zet.title}',
+        add_args=('-u', '--', folder),
+    )
 
     # If dir is removed before committing, git raises a warning that dir
     # doesn't exist.
@@ -344,47 +341,65 @@ def remove_zettel(args: AppState, config: Config) -> int:
 
 
 def fetch_images(args: AppState, config: Config) -> int:
-    """Download remote images referenced by zettels and link them locally."""
-    for zet in _get_zettels_to_fetch(args, config):
-        created = images.fetch(zet)
-        if not created:
-            continue
-        _commit_zettel(
-            config,
-            zet.path,
-            f'FETCH: {zet.title}',
-            paths=(zet.path, *created),
-        )
-        logging.info(f"fetch: zettel updated '{zet.path.absolute()}'")
-        for path in created:
-            print(f'{path} was downloaded')
-        print(f'{zet.id} was updated')
+    """Download remote images referenced by zettels and link them locally.
 
-    return 0
+    With `--all`, zettels that cannot be processed are reported, the rest
+    are still processed, and a non-zero exit code is returned at the end.
+    """
+    failed = False
+    for zet in _get_zettels_to_fetch(args, config):
+        try:
+            _fetch_zettel_images(zet, config)
+        except SystemExit as err:
+            if not args.all_zettels:
+                raise
+            print(f'{zet.id}: {err}', file=sys.stderr)
+            failed = True
+    return 1 if failed else 0
+
+
+def _fetch_zettel_images(zet: Zettel, config: Config) -> None:
+    created = images.fetch(zet)
+    if not created:
+        return
+    _commit_zettel(
+        config,
+        zet.path,
+        f'FETCH: {zet.title}',
+        add_args=(zet.path.as_posix(), *(path.as_posix() for path in created)),
+    )
+    logging.info(f"fetch: zettel updated '{zet.path.absolute()}'")
+    for path in created:
+        print(f'{path} was downloaded')
+    print(f'{zet.id} was updated')
 
 
 def _get_zettels_to_fetch(args: AppState, config: Config) -> list[Zettel]:
-    if args.all_zettels:
-        if args.id is not None or args.patterns:
-            raise SystemExit(
-                "ERROR: '--all' cannot be used with patterns or '--id'."
-            )
-        return zettel.get_all(Path(config.repo, const.ZETDIR))
-    if args.id is not None:
-        return [zettel.get_from_id(args.id, config.repo)]
-    if args.patterns:
-        return [zettel.select_from_grep(args, config, skip_confirmation=True)]
-    return [zettel.get_last(config.repo)]
+    if not args.all_zettels:
+        return [zettel.select(args, config, skip_confirmation=True)]
+    if args.id is not None or args.patterns:
+        raise SystemExit(
+            "ERROR: '--all' cannot be used with patterns or '--id'."
+        )
+    return zettel.get_all(Path(config.repo, const.ZETDIR))
 
 
 def _commit_zettel(
     config: Config,
     zettel_path: Path,
     message: str,
-    paths: Iterable[Path] | None = None,
+    add_args: Iterable[str] | None = None,
 ) -> None:
-    for path in (zettel_path,) if paths is None else paths:
-        call_git(config, 'add', (path.as_posix(),))
+    """Stage changes and commit them with the given message.
+
+    By default only the zettel file is staged. `add_args` replaces the
+    arguments passed to `git add`, e.g. to stage a whole zettel folder.
+    """
+    if add_args is None:
+        add_args = (zettel_path.as_posix(),)
+    if call_git(config, 'add', add_args) != 0:
+        folder = zettel_path.parent.as_posix()
+        raise SystemExit(f"ERROR: cannot stage changes in '{folder}'.")
     call_git(config, 'commit', ('-m', message))
     logging.info(
         f"_commit_zettel: committed '{zettel_path.absolute()}'"

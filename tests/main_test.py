@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import logging
 import subprocess
+import urllib.error
 from datetime import UTC
 from datetime import datetime
+from email.message import Message
 from pathlib import Path
 from unittest import mock
 
@@ -180,7 +182,7 @@ def test_add_error_keeps_zettel_with_same_id(tmp_path):
     with (
         mock.patch.object(ops, 'datetime', **{'now.return_value': now}),
         mock.patch.object(ops, '_open_file'),
-        mock.patch.object(ops, 'call_git'),
+        mock.patch.object(ops, 'call_git', return_value=0),
         pytest.raises(SystemExit) as excinfo,
     ):
         main([*TEST_CFG, '--repo', tmp_path.as_posix(), 'add'])
@@ -202,7 +204,7 @@ def test_rm_logs_commit_message(tmp_path, caplog):
 
     with (
         mock.patch('builtins.input', return_value='y'),
-        mock.patch.object(ops, 'call_git'),
+        mock.patch.object(ops, 'call_git', return_value=0),
     ):
         main([*TEST_CFG, '--repo', tmp_path.as_posix(), 'rm', '--id', id_])
 
@@ -221,20 +223,16 @@ def test_rm_commits_files_inside_zettel_folder(tmp_path):
 
     with (
         mock.patch('builtins.input', return_value='y'),
-        mock.patch.object(ops, 'call_git') as call_git,
+        mock.patch.object(ops, 'call_git', return_value=0) as call_git,
     ):
         main([*TEST_CFG, '--repo', tmp_path.as_posix(), 'rm', '--id', id_])
 
-    added = sorted(
-        call.args[2][0]
-        for call in call_git.call_args_list
-        if call.args[1] == 'add'
-    )
-    assert added == sorted([zettel_path.as_posix(), image_path.as_posix()])
-    assert call_git.call_args_list[-1].args[1:3] == (
-        'commit',
-        ('-m', 'RM: Test'),
-    )
+    assert [call.args[1:3] for call in call_git.call_args_list] == [
+        ('add', ('-u', '--', folder.as_posix())),
+        ('commit', ('-m', 'RM: Test')),
+    ]
+    assert not zettel_path.exists()
+    assert not image_path.exists()
 
 
 def test_list(capsys):
@@ -628,7 +626,7 @@ def test_fetch_images_by_id(tmp_path, capsys, caplog):
 
     with (
         mock.patch('urllib.request.urlopen', return_value=_image_response()),
-        mock.patch.object(ops, 'call_git') as call_git,
+        mock.patch.object(ops, 'call_git', return_value=0) as call_git,
     ):
         main(
             [
@@ -651,8 +649,7 @@ def test_fetch_images_by_id(tmp_path, capsys, caplog):
     assert image.read_bytes() == IMAGE_CONTENT
     assert zettel_path.read_text() == '# Note\n\n![pic](./image.png)\n'
     assert [call.args[1:3] for call in call_git.call_args_list] == [
-        ('add', (zettel_path.as_posix(),)),
-        ('add', (image.as_posix(),)),
+        ('add', (zettel_path.as_posix(), image.as_posix())),
         ('commit', ('-m', 'FETCH: Note')),
     ]
     assert "with message 'FETCH: Note'" in caplog.text
@@ -669,7 +666,7 @@ def test_fetch_images_newest_zettel_by_default(tmp_path, capsys):
 
     with (
         mock.patch('urllib.request.urlopen', return_value=_image_response()),
-        mock.patch.object(ops, 'call_git'),
+        mock.patch.object(ops, 'call_git', return_value=0),
     ):
         main([*TEST_CFG, '--repo', tmp_path.as_posix(), 'fetch-images'])
 
@@ -691,7 +688,7 @@ def test_fetch_images_all(tmp_path, capsys):
 
     with (
         mock.patch('urllib.request.urlopen', return_value=_image_response()),
-        mock.patch.object(ops, 'call_git'),
+        mock.patch.object(ops, 'call_git', return_value=0),
     ):
         main(
             [*TEST_CFG, '--repo', tmp_path.as_posix(), 'fetch-images', '--all']
@@ -729,7 +726,7 @@ def test_fetch_images_with_patterns(tmp_path, capsys):
 
     with (
         mock.patch('urllib.request.urlopen', return_value=_image_response()),
-        mock.patch.object(ops, 'call_git'),
+        mock.patch.object(ops, 'call_git', return_value=0),
         mock.patch(
             'pyzet.zettel.get_from_grep', return_value={1: zet}
         ) as get_from_grep,
@@ -760,7 +757,7 @@ def test_fetch_images_nothing_to_do(tmp_path, capsys):
 
     with (
         mock.patch('urllib.request.urlopen') as urlopen,
-        mock.patch.object(ops, 'call_git') as call_git,
+        mock.patch.object(ops, 'call_git', return_value=0) as call_git,
     ):
         assert (
             main([*TEST_CFG, '--repo', tmp_path.as_posix(), 'fetch-images'])
@@ -773,3 +770,80 @@ def test_fetch_images_nothing_to_do(tmp_path, capsys):
     urlopen.assert_not_called()
     call_git.assert_not_called()
     assert zettel_path.read_text() == '# Note\n\n![pic](./local.png)\n'
+
+
+def test_fetch_images_error_stops_without_all(tmp_path):
+    _make_zettel(
+        tmp_path, '20211016205158', f'# Note\n\n![pic]({IMAGE_URL})\n'
+    )
+    error = urllib.error.HTTPError(
+        IMAGE_URL, 404, 'Not Found', Message(), None
+    )
+
+    with (
+        mock.patch('urllib.request.urlopen', side_effect=error),
+        mock.patch.object(ops, 'call_git', return_value=0),
+        pytest.raises(SystemExit) as excinfo,
+    ):
+        main([*TEST_CFG, '--repo', tmp_path.as_posix(), 'fetch-images'])
+
+    (msg,) = excinfo.value.args
+    assert msg == f"ERROR: cannot download '{IMAGE_URL}': 404 Not Found"
+
+
+@pytest.mark.usefixtures('_set_info_lvl')
+def test_fetch_images_all_continues_after_failure(tmp_path, capsys):
+    good_path = _make_zettel(
+        tmp_path, '20211016205158', f'# Good\n\n![pic]({IMAGE_URL})\n'
+    )
+    bad_id = '20211016205159'
+    bad_url = 'https://example.com/missing.png'
+    bad_path = _make_zettel(tmp_path, bad_id, f'# Bad\n\n![pic]({bad_url})\n')
+    error = urllib.error.HTTPError(bad_url, 404, 'Not Found', Message(), None)
+
+    with (
+        mock.patch(
+            'urllib.request.urlopen',
+            side_effect=[error, _image_response()],
+        ),
+        mock.patch.object(ops, 'call_git', return_value=0),
+    ):
+        exit_code = main(
+            [*TEST_CFG, '--repo', tmp_path.as_posix(), 'fetch-images', '--all']
+        )
+
+    out, err = capsys.readouterr()
+    assert exit_code == 1
+    assert err == (
+        f"{bad_id}: ERROR: cannot download '{bad_url}': 404 Not Found\n"
+    )
+    assert out.splitlines() == [
+        f'{Path(good_path.parent, "image.png")} was downloaded',
+        '20211016205158 was updated',
+    ]
+    assert bad_path.read_text() == f'# Bad\n\n![pic]({bad_url})\n'
+    assert not Path(bad_path.parent, 'missing.png').exists()
+    assert good_path.read_text() == '# Good\n\n![pic](./image.png)\n'
+
+
+def test_fetch_images_git_add_failure_aborts_before_commit(tmp_path):
+    zettel_path = _make_zettel(
+        tmp_path, '20211016205158', f'# Note\n\n![pic]({IMAGE_URL})\n'
+    )
+    git_calls: list[str] = []
+
+    def fake_git(_config, command, _options=(), _path=None):
+        git_calls.append(command)
+        return 1 if command == 'add' else 0
+
+    with (
+        mock.patch('urllib.request.urlopen', return_value=_image_response()),
+        mock.patch.object(ops, 'call_git', side_effect=fake_git),
+        pytest.raises(SystemExit) as excinfo,
+    ):
+        main([*TEST_CFG, '--repo', tmp_path.as_posix(), 'fetch-images'])
+
+    (msg,) = excinfo.value.args
+    folder = zettel_path.parent.as_posix()
+    assert msg == f"ERROR: cannot stage changes in '{folder}'."
+    assert git_calls == ['add']

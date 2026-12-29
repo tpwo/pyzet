@@ -448,10 +448,12 @@ and versioned by Git together with the zettel that uses them.
 
 Images are saved next to the zettel, in its own folder, and every zettel
 with fetched images is committed with a `FETCH: <title>` message. You
-select the zettel in the same way as with `pyzet edit`: without any
+select the zettel in the same way as with `pyzet rm`: without any
 arguments it takes the newest zettel, and you can also point to a zettel
-with `--id` or keywords. The `--all` flag processes every zettel in the
-repo.
+with `--id` or keywords (a single match is used without asking). The
+`--all` flag processes every zettel in the repo; if a zettel fails, the
+error is reported and the rest is still processed, but the command exits
+with a non-zero code.
 
 Let's add an image to the first zettel:
 
@@ -477,10 +479,12 @@ and fetch it:
     20220126232605 was updated
 
 The zettel now links to `./diagram.png`. Only inline Markdown images are
-supported, and existing files are never overwritten -- a name that is
-already taken gets a numeric suffix, e.g. `diagram-1.png`. If any image
-can't be downloaded, the command stops with an error and the zettel is
-left untouched.
+supported -- reference-style definitions and HTML `<img>` tags are left
+alone, and so are images inside code blocks, code spans and HTML
+comments. Existing files are never overwritten: a name that is already
+taken gets a numeric suffix, e.g. `diagram-1.png`. If any image can't be
+downloaded, or the server returns something that isn't an image, the
+command stops with an error and the zettel is left untouched.
 
 ## Summary
 

@@ -20,12 +20,7 @@ def url(args: AppState, config: Config) -> int:
 
     The last zettel is used if neither ID nor patterns are given.
     """
-    if args.id is not None:
-        zet = zettel.get_from_id(args.id, config.repo)
-    elif args.patterns:
-        zet = zettel.select_from_grep(args, config, skip_confirmation=True)
-    else:
-        zet = zettel.get_last(config.repo)
+    zet = zettel.select(args, config, skip_confirmation=True)
 
     remote = _remote_dot_git(get_git_remote_url(config, args.name))
     print(_get_zettel_url(remote, args.branch, zet.id))
@@ -38,12 +33,7 @@ def mdlink(args: AppState, config: Config) -> int:
 
     The last zettel is used if neither ID nor patterns are given.
     """
-    if args.id is not None:
-        zet = zettel.get_from_id(args.id, config.repo)
-    elif args.patterns:
-        zet = zettel.select_from_grep(args, config, skip_confirmation=True)
-    else:
-        zet = zettel.get_last(config.repo)
+    zet = zettel.select(args, config, skip_confirmation=True)
 
     print(get_md_link(zet))
 
