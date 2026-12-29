@@ -51,8 +51,10 @@ you can easily point to it with this Git command:
 
     git -C ~/zet remote add origin https://some-git-hosting/your-username/zet
 
-After that, `pyzet remote` shows the URL of this remote (SSH URLs like
-`git@...` are shown as HTTPS).
+After that, `pyzet remote` shows the URL of this remote. Both
+`git@github.com:alice/zet.git` and `ssh://git@github.com:22/alice/zet.git`
+are shown as `https://github.com/alice/zet.git`. The `pyzet url` command
+uses the same HTTPS address to build a link to a zettel.
 
 Pyzet comes with a few more commands that allow for easier interaction
 with Git, and they will be discussed later in this tutorial.
