@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pyzet.constants as const
+from pyzet import images
 from pyzet import zettel
 from pyzet.config import Config
 from pyzet.utils import call_git
@@ -26,6 +27,8 @@ from pyzet.utils import get_git_remote_url
 from pyzet.utils import page_output
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from pyzet.cli import AppState
     from pyzet.config import Config
     from pyzet.zettel import Zettel
@@ -322,12 +325,14 @@ def remove_zettel(args: AppState, config: Config) -> int:
     # All files in given zettel folder are removed one by one. This
     # might be slower than shutil.rmtree() but gives nice log entry for
     # each file.
+    removed: list[Path] = []
     for file in zet.path.parent.iterdir():
         file.unlink()
+        removed.append(file)
         logging.info(f"remove: delete '{file}'")
         print(f'{file} was removed')
 
-    _commit_zettel(config, zet.path, f'RM: {zet.title}')
+    _commit_zettel(config, zet.path, f'RM: {zet.title}', paths=removed)
 
     # If dir is removed before committing, git raises a warning that dir
     # doesn't exist.
@@ -338,8 +343,48 @@ def remove_zettel(args: AppState, config: Config) -> int:
     return 0
 
 
-def _commit_zettel(config: Config, zettel_path: Path, message: str) -> None:
-    call_git(config, 'add', (zettel_path.as_posix(),))
+def fetch_images(args: AppState, config: Config) -> int:
+    """Download remote images referenced by zettels and link them locally."""
+    for zet in _get_zettels_to_fetch(args, config):
+        created = images.fetch(zet)
+        if not created:
+            continue
+        _commit_zettel(
+            config,
+            zet.path,
+            f'FETCH: {zet.title}',
+            paths=(zet.path, *created),
+        )
+        logging.info(f"fetch: zettel updated '{zet.path.absolute()}'")
+        for path in created:
+            print(f'{path} was downloaded')
+        print(f'{zet.id} was updated')
+
+    return 0
+
+
+def _get_zettels_to_fetch(args: AppState, config: Config) -> list[Zettel]:
+    if args.all_zettels:
+        if args.id is not None or args.patterns:
+            raise SystemExit(
+                "ERROR: '--all' cannot be used with patterns or '--id'."
+            )
+        return zettel.get_all(Path(config.repo, const.ZETDIR))
+    if args.id is not None:
+        return [zettel.get_from_id(args.id, config.repo)]
+    if args.patterns:
+        return [zettel.select_from_grep(args, config, skip_confirmation=True)]
+    return [zettel.get_last(config.repo)]
+
+
+def _commit_zettel(
+    config: Config,
+    zettel_path: Path,
+    message: str,
+    paths: Iterable[Path] | None = None,
+) -> None:
+    for path in (zettel_path,) if paths is None else paths:
+        call_git(config, 'add', (path.as_posix(),))
     call_git(config, 'commit', ('-m', message))
     logging.info(
         f"_commit_zettel: committed '{zettel_path.absolute()}'"

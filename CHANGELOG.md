@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 * Support for Python 3.15
 * `pyzet list --links-to ID` to show other zettels that link to a given zettel (#22)
+* `pyzet fetch-images` to download images referenced with remote Markdown links and link them locally (#56)
 
 ### Removed
 
@@ -24,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 * Show an error instead of a traceback when `pyzet url` does not support the git hosting of a remote
 * Correct the order described in the help of `pyzet list --reverse`
 * Show the correct link in `pyzet url` when the repository name contains `.git`, e.g. `alice.github.io` (#66)
+* Commit the deletion of all files inside a zettel folder when running `pyzet rm`, e.g. images downloaded with `pyzet fetch-images`
 
 ## [0.14.0] -- 2026-05-31
 

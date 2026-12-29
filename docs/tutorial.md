@@ -438,6 +438,50 @@ And now, list the zettels:
 
 Now you can run `pyzet clean --force` to get rid of this warning.
 
+## Downloading images
+
+Zettels are plain Markdown, so you can embed images with the
+`![alt](url)` syntax. `pyzet fetch-images` downloads images referenced
+with remote `http`/`https` links and replaces those links with paths to
+the downloaded files. Thanks to that, images are stored in your ZK repo
+and versioned by Git together with the zettel that uses them.
+
+Images are saved next to the zettel, in its own folder, and every zettel
+with fetched images is committed with a `FETCH: <title>` message. You
+select the zettel in the same way as with `pyzet edit`: without any
+arguments it takes the newest zettel, and you can also point to a zettel
+with `--id` or keywords. The `--all` flag processes every zettel in the
+repo.
+
+Let's add an image to the first zettel:
+
+```markdown
+# This is my first zettel created with pyzet
+
+Some content.
+
+![diagram](https://example.com/diagram.png)
+
+Tags:
+
+    #tutorial
+```
+
+and fetch it:
+
+    $ pyzet fetch-images --id 20220126232605
+    [main c27e098] FETCH: This is my first zettel created with pyzet
+     2 files changed, 1 insertion(+), 1 deletion(-)
+     create mode 100644 docs/20220126232605/diagram.png
+    /home/<your-username>/zet/docs/20220126232605/diagram.png was downloaded
+    20220126232605 was updated
+
+The zettel now links to `./diagram.png`. Only inline Markdown images are
+supported, and existing files are never overwritten -- a name that is
+already taken gets a numeric suffix, e.g. `diagram-1.png`. If any image
+can't be downloaded, the command stops with an error and the zettel is
+left untouched.
+
 ## Summary
 
 This concludes the tutorial. It should give you a basic idea how to use
