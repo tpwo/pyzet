@@ -58,6 +58,10 @@ def test_mdlink(capsys):
             'https://gitlab.com/user/repo/-/tree/main/docs/20211016205159',
         ),
         (
+            'ssh://git@gitlab.com:22/group/team/notes.git',
+            'https://gitlab.com/group/team/notes/-/tree/main/docs/20211016205159',
+        ),
+        (
             'git@bitbucket.org:user/repo.git',
             'https://bitbucket.org/user/repo/src/main/docs/20211016205159',
         ),

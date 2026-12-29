@@ -475,6 +475,12 @@ remotes = (
     ('https://github.com/tpwo/pyzet.git', 'https://github.com/tpwo/pyzet.git'),
     ('git@github.com:tpwo/pyzet.git', 'https://github.com/tpwo/pyzet.git'),
     ('git@github.com:tpwo/pyzet', 'https://github.com/tpwo/pyzet'),
+    (
+        'ssh://git@github.com/tpwo/pyzet.git',
+        'https://github.com/tpwo/pyzet.git',
+    ),
+    ('ssh://gitlab.com:22/group/notes', 'https://gitlab.com/group/notes'),
+    ('ssh://git@[2001:db8::1]:2222/notes', 'https://[2001:db8::1]/notes'),
     ('git@gitlab.com:user/repo.git', 'https://gitlab.com/user/repo.git'),
     ('git@bitbucket.org:user/repo.git', 'https://bitbucket.org/user/repo.git'),
 )
