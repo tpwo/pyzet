@@ -38,6 +38,22 @@ def test_mdlink(capsys):
             'https://github.com/tpwo/pyzet/tree/main/docs/20211016205159',
         ),
         (
+            'git@github.com:alice/alice.github.io.git',
+            'https://github.com/alice/alice.github.io/tree/main/docs/20211016205159',
+        ),
+        (
+            'https://github.com/alice/alice.github.io',
+            'https://github.com/alice/alice.github.io/tree/main/docs/20211016205159',
+        ),
+        (
+            'https://github.com/tpwo/pyzet.git/',
+            'https://github.com/tpwo/pyzet/tree/main/docs/20211016205159',
+        ),
+        (
+            'https://gitlab.com/alice/alice.gitlab.io',
+            'https://gitlab.com/alice/alice.gitlab.io/-/tree/main/docs/20211016205159',
+        ),
+        (
             'git@gitlab.com:user/repo.git',
             'https://gitlab.com/user/repo/-/tree/main/docs/20211016205159',
         ),

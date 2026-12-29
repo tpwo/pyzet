@@ -52,7 +52,7 @@ def mdlink(args: AppState, config: Config) -> int:
 
 def _remote_dot_git(remote: str) -> str:
     """Remove '.git' suffix from remote URL."""
-    return remote.partition('.git')[0]
+    return remote.rstrip('/').removesuffix('.git')
 
 
 def _get_zettel_url(repo_url: str, branch: str, id_: str) -> str:
