@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 * Show an error instead of a traceback when `pyzet url` does not support the git hosting of a remote
 * Correct the order described in the help of `pyzet list --reverse`
 * Show the correct link in `pyzet url` when the repository name contains `.git`, e.g. `alice.github.io` (#66)
+* Convert `ssh://` git remotes to HTTPS in `pyzet remote` and `pyzet url`, dropping the SSH user and port (#68)
 
 ## [0.14.0] -- 2026-05-31
 

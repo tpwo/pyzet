@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 from typing import TYPE_CHECKING
+from urllib.parse import urlparse
 
 from pyzet.constants import DEFAULT_CFG_LOCATION
 
@@ -42,11 +43,11 @@ def get_git_remote_url(
     origin: str,
     options: Iterable[str] = (),
 ) -> str:
-    """Get URL of a git remote, with 'git@' URLs converted to HTTPS."""
+    """Get URL of a git remote, with SSH URLs converted to HTTPS."""
     opts = ('get-url', origin, *options)
     remote = get_git_output(config, 'remote', opts).decode().strip()
 
-    if remote.startswith('git@'):  # This breaks if someone uses 'ssh://' URL
+    if remote.startswith(('git@', 'ssh://', 'git+ssh://')):
         return _convert_ssh_to_https(remote)
     return remote
 
@@ -76,6 +77,14 @@ def get_git_output(
 
 def _convert_ssh_to_https(remote: str) -> str:
     """Convert Git SSH url into HTTPS url."""
+    if remote.startswith(('ssh://', 'git+ssh://')):
+        parsed = urlparse(remote)
+        if parsed.hostname is None:
+            return remote
+        host = parsed.hostname
+        if ':' in host:  # IPv6 literal needs brackets in a URL
+            host = f'[{host}]'
+        return f'https://{host}{parsed.path}'
     return 'https://' + remote.partition('git@')[-1].replace(':', '/')
 
 

@@ -61,6 +61,10 @@ def test_mdlink(capsys):
             'git@bitbucket.org:user/repo.git',
             'https://bitbucket.org/user/repo/src/main/docs/20211016205159',
         ),
+        (
+            'ssh://git@gitlab.com:22/group/team/notes.git',
+            'https://gitlab.com/group/team/notes/-/tree/main/docs/20211016205159',
+        ),
     ],
 )
 def test_url(raw, expected, pyzet_init, capsys):
