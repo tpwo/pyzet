@@ -362,13 +362,20 @@ def _fetch_zettel_images(zet: Zettel, config: Config) -> None:
     created = images.fetch(zet)
     if not created:
         return
-    _commit_zettel(
-        config,
-        zet.path,
-        f'FETCH: {zet.title}',
-        add_args=(zet.path.as_posix(), *(path.as_posix() for path in created)),
+    # A failed add can stage the rewritten README even if Git ignores an
+    # image. Register new paths without staging content, then commit just
+    # this note so --all cannot pick up another note or unrelated changes.
+    paths = tuple(
+        ':(literal)' + path.relative_to(config.repo).as_posix()
+        for path in (zet.path, *created)
     )
-    logging.info(f"fetch: zettel updated '{zet.path.absolute()}'")
+    folder = zet.path.parent.as_posix()
+    if call_git(config, 'add', ('-N', '--', *paths)) != 0:
+        raise SystemExit(f"ERROR: cannot stage changes in '{folder}'.")
+    message = f'FETCH: {zet.title}'
+    if call_git(config, 'commit', ('-m', message, '--only', '--', *paths)):
+        raise SystemExit(f"ERROR: cannot commit changes in '{folder}'.")
+    logging.info(f"fetch: updated '{folder}' with message '{message}'")
     for path in created:
         print(f'{path} was downloaded')
     print(f'{zet.id} was updated')

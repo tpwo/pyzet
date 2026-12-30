@@ -648,9 +648,13 @@ def test_fetch_images_by_id(tmp_path, capsys, caplog):
     assert err == ''
     assert image.read_bytes() == IMAGE_CONTENT
     assert zettel_path.read_text() == '# Note\n\n![pic](./image.png)\n'
+    paths = (
+        f':(literal)docs/{id_}/README.md',
+        f':(literal)docs/{id_}/image.png',
+    )
     assert [call.args[1:3] for call in call_git.call_args_list] == [
-        ('add', (zettel_path.as_posix(), image.as_posix())),
-        ('commit', ('-m', 'FETCH: Note')),
+        ('add', ('-N', '--', *paths)),
+        ('commit', ('-m', 'FETCH: Note', '--only', '--', *paths)),
     ]
     assert "with message 'FETCH: Note'" in caplog.text
 
@@ -826,7 +830,11 @@ def test_fetch_images_all_continues_after_failure(tmp_path, capsys):
     assert good_path.read_text() == '# Good\n\n![pic](./image.png)\n'
 
 
-def test_fetch_images_git_add_failure_aborts_before_commit(tmp_path):
+@pytest.mark.parametrize(
+    ('failed_command', 'verb', 'expected'),
+    [('add', 'stage', ['add']), ('commit', 'commit', ['add', 'commit'])],
+)
+def test_fetch_images_git_failure(tmp_path, failed_command, verb, expected):
     zettel_path = _make_zettel(
         tmp_path, '20211016205158', f'# Note\n\n![pic]({IMAGE_URL})\n'
     )
@@ -834,7 +842,7 @@ def test_fetch_images_git_add_failure_aborts_before_commit(tmp_path):
 
     def fake_git(_config, command, _options=(), _path=None):
         git_calls.append(command)
-        return 1 if command == 'add' else 0
+        return 1 if command == failed_command else 0
 
     with (
         mock.patch('urllib.request.urlopen', return_value=_image_response()),
@@ -845,5 +853,40 @@ def test_fetch_images_git_add_failure_aborts_before_commit(tmp_path):
 
     (msg,) = excinfo.value.args
     folder = zettel_path.parent.as_posix()
-    assert msg == f"ERROR: cannot stage changes in '{folder}'."
-    assert git_calls == ['add']
+    assert msg == f"ERROR: cannot {verb} changes in '{folder}'."
+    assert git_calls == expected
+
+
+def test_fetch_images_all_keeps_git_commits_separate(tmp_path):
+    def git(*args):
+        return subprocess.check_output(
+            ['git', '-C', str(tmp_path), *args], text=True
+        ).strip()
+
+    git('init', '-q')
+    git('config', 'user.name', 'Test')
+    git('config', 'user.email', 'test@example.invalid')
+    good = _make_zettel(
+        tmp_path, '20211016205158', f'# Good\n\n![pic]({IMAGE_URL})\n'
+    )
+    bad = _make_zettel(
+        tmp_path, '20211016205159', f'# Bad\n\n![pic]({IMAGE_URL})\n'
+    )
+    (bad.parent / '.gitignore').write_text('image.png\n')
+    git('add', '.')
+    git('commit', '-qm', 'Initial notes')
+    (tmp_path / 'unrelated').write_text('Keep staged')
+    git('add', 'unrelated')
+
+    with mock.patch('urllib.request.urlopen', return_value=_image_response()):
+        result = main(
+            [*TEST_CFG, '--repo', tmp_path.as_posix(), 'fetch-images', '--all']
+        )
+
+    assert result == 1
+    folder = good.parent.relative_to(tmp_path).as_posix()
+    assert git('diff', '--name-only', 'HEAD^', 'HEAD').splitlines() == [
+        f'{folder}/README.md',
+        f'{folder}/image.png',
+    ]
+    assert git('diff', '--cached', '--name-only') == 'unrelated'

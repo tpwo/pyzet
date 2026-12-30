@@ -453,7 +453,10 @@ arguments it takes the newest zettel, and you can also point to a zettel
 with `--id` or keywords (a single match is used without asking). The
 `--all` flag processes every zettel in the repo; if a zettel fails, the
 error is reported and the rest is still processed, but the command exits
-with a non-zero code.
+with a non-zero code. Each commit includes only the current zettel and
+its downloaded images. If Git rejects a file or the commit fails, the
+local edits and downloads remain on disk. Check `git status` before
+retrying, as the links may already point to local files.
 
 Let's add an image to the first zettel:
 
