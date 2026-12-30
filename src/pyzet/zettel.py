@@ -118,6 +118,23 @@ def select_from_grep(
             raise SystemExit('\naborting') from err
 
 
+def select(
+    args: AppState, config: Config, *, skip_confirmation: bool = False
+) -> Zettel:
+    """Get a zettel selected by ID or patterns, or the newest one.
+
+    With `skip_confirmation`, a single pattern match is returned without
+    asking.
+    """
+    if args.id is not None:
+        return get_from_id(args.id, config.repo)
+    if args.patterns:
+        return select_from_grep(
+            args, config, skip_confirmation=skip_confirmation
+        )
+    return get_last(config.repo)
+
+
 def get_from_grep(args: AppState, config: Config) -> dict[int, Zettel]:
     """Get zettels that match the patterns, numbered from the newest one.
 

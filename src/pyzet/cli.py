@@ -26,6 +26,7 @@ class AppState:
 
     command: str
     config: str
+    all_zettels: bool
     id: str | None
     patterns: list[str]
     tags: bool
@@ -61,6 +62,7 @@ def populate_args(args_cli: Namespace, parser: ArgumentParser) -> AppState:
     state = AppState(
         command=get_initial('command'),
         config=get_initial('config'),
+        all_zettels=get_initial('all_zettels'),
         id=get_initial('id'),
         patterns=get_initial('patterns'),
         tags=get_initial('tags'),
@@ -154,6 +156,19 @@ def get_parser() -> ArgumentParser:
 
     remove_parser = subparsers.add_parser('rm', help='remove a zettel')
     add_pattern_args(remove_parser)
+
+    fetch_parser = subparsers.add_parser(
+        'fetch-images',
+        help='download remote images referenced by zettels'
+        ' and link them locally',
+    )
+    fetch_parser.add_argument(
+        '--all',
+        dest='all_zettels',
+        action='store_true',
+        help='fetch images for all zettels in the ZK repo',
+    )
+    add_pattern_args(fetch_parser)
 
     list_parser = subparsers.add_parser('list', help='list all zettels')
     list_parser.add_argument(

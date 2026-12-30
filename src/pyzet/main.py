@@ -14,6 +14,7 @@ from pyzet.grep import grep
 from pyzet.ops import add_zettel
 from pyzet.ops import clean_zet_repo
 from pyzet.ops import edit_zettel
+from pyzet.ops import fetch_images
 from pyzet.ops import get_remote_url
 from pyzet.ops import info
 from pyzet.ops import init_repo
@@ -59,6 +60,8 @@ def _parse_args(args: cli.AppState) -> int:
         return edit_zettel(args, cfg)
     if args.command == 'rm':
         return remove_zettel(args, cfg)
+    if args.command == 'fetch-images':
+        return fetch_images(args, cfg)
     if args.command == 'url':
         return show.url(args, cfg)
     if args.command == 'mdlink':

@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import logging
 import subprocess
+import urllib.error
 from datetime import UTC
 from datetime import datetime
+from email.message import Message
 from pathlib import Path
 from unittest import mock
 
@@ -12,6 +14,7 @@ import pytest
 import pyzet.constants as const
 from pyzet import ops
 from pyzet.main import main
+from pyzet.zettel import Zettel
 from tests.conftest import TEST_CFG
 
 
@@ -179,7 +182,7 @@ def test_add_error_keeps_zettel_with_same_id(tmp_path):
     with (
         mock.patch.object(ops, 'datetime', **{'now.return_value': now}),
         mock.patch.object(ops, '_open_file'),
-        mock.patch.object(ops, 'call_git'),
+        mock.patch.object(ops, 'call_git', return_value=0),
         pytest.raises(SystemExit) as excinfo,
     ):
         main([*TEST_CFG, '--repo', tmp_path.as_posix(), 'add'])
@@ -201,11 +204,35 @@ def test_rm_logs_commit_message(tmp_path, caplog):
 
     with (
         mock.patch('builtins.input', return_value='y'),
-        mock.patch.object(ops, 'call_git'),
+        mock.patch.object(ops, 'call_git', return_value=0),
     ):
         main([*TEST_CFG, '--repo', tmp_path.as_posix(), 'rm', '--id', id_])
 
     assert "with message 'RM: Test'" in caplog.text
+
+
+@pytest.mark.usefixtures('_set_info_lvl')
+def test_rm_commits_files_inside_zettel_folder(tmp_path):
+    id_ = '20211016205158'
+    folder = Path(tmp_path, const.ZETDIR, id_)
+    folder.mkdir(parents=True)
+    zettel_path = folder / const.ZETTEL_FILENAME
+    zettel_path.write_text('# Test')
+    image_path = folder / 'image.png'
+    image_path.write_bytes(b'\x89PNG\r\n\x1a\n')
+
+    with (
+        mock.patch('builtins.input', return_value='y'),
+        mock.patch.object(ops, 'call_git', return_value=0) as call_git,
+    ):
+        main([*TEST_CFG, '--repo', tmp_path.as_posix(), 'rm', '--id', id_])
+
+    assert [call.args[1:3] for call in call_git.call_args_list] == [
+        ('add', ('-u', '--', folder.as_posix())),
+        ('commit', ('-m', 'RM: Test')),
+    ]
+    assert not zettel_path.exists()
+    assert not image_path.exists()
 
 
 def test_list(capsys):
@@ -568,3 +595,298 @@ def test_list_links_to_non_utf8_body(tmp_path, capsys):
     argv = [*TEST_CFG, '--repo', str(tmp_path), 'list', '--no-pretty']
     assert main([*argv, '--links-to', target]) == 0
     assert capsys.readouterr().out == f'{source} -- Source\n'
+
+
+IMAGE_URL = 'https://example.com/image.png'
+IMAGE_CONTENT = b'\x89PNG\r\n\x1a\n fake image data'
+
+
+def _image_response(content=IMAGE_CONTENT, content_type='image/png'):
+    response = mock.MagicMock()
+    response.__enter__.return_value = response
+    response.read.return_value = content
+    response.headers = {'Content-Type': content_type}
+    return response
+
+
+def _make_zettel(tmp_path, id_, body):
+    folder = Path(tmp_path, const.ZETDIR, id_)
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / const.ZETTEL_FILENAME
+    path.write_text(body)
+    return path
+
+
+@pytest.mark.usefixtures('_set_info_lvl')
+def test_fetch_images_by_id(tmp_path, capsys, caplog):
+    id_ = '20211016205158'
+    zettel_path = _make_zettel(
+        tmp_path, id_, f'# Note\n\n![pic]({IMAGE_URL})\n'
+    )
+
+    with (
+        mock.patch('urllib.request.urlopen', return_value=_image_response()),
+        mock.patch.object(ops, 'call_git', return_value=0) as call_git,
+    ):
+        main(
+            [
+                *TEST_CFG,
+                '--repo',
+                tmp_path.as_posix(),
+                'fetch-images',
+                '--id',
+                id_,
+            ]
+        )
+
+    out, err = capsys.readouterr()
+    image = Path(zettel_path.parent, 'image.png')
+    assert out.splitlines() == [
+        f'{image} was downloaded',
+        f'{id_} was updated',
+    ]
+    assert err == ''
+    assert image.read_bytes() == IMAGE_CONTENT
+    assert zettel_path.read_text() == '# Note\n\n![pic](./image.png)\n'
+    paths = (
+        f':(literal)docs/{id_}/README.md',
+        f':(literal)docs/{id_}/image.png',
+    )
+    assert [call.args[1:3] for call in call_git.call_args_list] == [
+        ('add', ('-N', '--', *paths)),
+        ('commit', ('-m', 'FETCH: Note', '--only', '--', *paths)),
+    ]
+    assert "with message 'FETCH: Note'" in caplog.text
+
+
+@pytest.mark.usefixtures('_set_info_lvl')
+def test_fetch_images_newest_zettel_by_default(tmp_path, capsys):
+    old_path = _make_zettel(
+        tmp_path, '20211016205158', f'# Old\n\n![pic]({IMAGE_URL})\n'
+    )
+    new_path = _make_zettel(
+        tmp_path, '20211016205159', f'# New\n\n![pic]({IMAGE_URL})\n'
+    )
+
+    with (
+        mock.patch('urllib.request.urlopen', return_value=_image_response()),
+        mock.patch.object(ops, 'call_git', return_value=0),
+    ):
+        main([*TEST_CFG, '--repo', tmp_path.as_posix(), 'fetch-images'])
+
+    out = capsys.readouterr().out.splitlines()
+    assert out == [
+        f'{Path(new_path.parent, "image.png")} was downloaded',
+        '20211016205159 was updated',
+    ]
+    assert Path(new_path.parent, 'image.png').exists()
+    assert not Path(old_path.parent, 'image.png').exists()
+
+
+@pytest.mark.usefixtures('_set_info_lvl')
+def test_fetch_images_all(tmp_path, capsys):
+    zettel_path = _make_zettel(
+        tmp_path, '20211016205158', f'# Note\n\n![pic]({IMAGE_URL})\n'
+    )
+    _make_zettel(tmp_path, '20211016205159', '# Empty\n\nNo images here.\n')
+
+    with (
+        mock.patch('urllib.request.urlopen', return_value=_image_response()),
+        mock.patch.object(ops, 'call_git', return_value=0),
+    ):
+        main(
+            [*TEST_CFG, '--repo', tmp_path.as_posix(), 'fetch-images', '--all']
+        )
+
+    out = capsys.readouterr().out.splitlines()
+    assert out == [
+        f'{Path(zettel_path.parent, "image.png")} was downloaded',
+        '20211016205158 was updated',
+    ]
+
+
+@pytest.mark.parametrize(
+    'opts',
+    [
+        pytest.param(('--all', '--id', '20211016205158'), id='id'),
+        pytest.param(('--all', 'some-pattern'), id='patterns'),
+    ],
+)
+def test_fetch_images_all_conflict(tmp_path, opts):
+    with pytest.raises(SystemExit) as excinfo:
+        main([*TEST_CFG, '--repo', tmp_path.as_posix(), 'fetch-images', *opts])
+
+    (msg,) = excinfo.value.args
+    assert msg == "ERROR: '--all' cannot be used with patterns or '--id'."
+
+
+@pytest.mark.usefixtures('_set_info_lvl')
+def test_fetch_images_with_patterns(tmp_path, capsys):
+    id_ = '20211016205158'
+    zettel_path = _make_zettel(
+        tmp_path, id_, f'# Note\n\n![pic]({IMAGE_URL})\n'
+    )
+    zet = Zettel(title='Note', id=id_, tags=(), path=zettel_path)
+
+    with (
+        mock.patch('urllib.request.urlopen', return_value=_image_response()),
+        mock.patch.object(ops, 'call_git', return_value=0),
+        mock.patch(
+            'pyzet.zettel.get_from_grep', return_value={1: zet}
+        ) as get_from_grep,
+    ):
+        main(
+            [
+                *TEST_CFG,
+                '--repo',
+                tmp_path.as_posix(),
+                'fetch-images',
+                'some-pattern',
+            ]
+        )
+
+    out = capsys.readouterr().out.splitlines()
+    assert out == [
+        f'{Path(zettel_path.parent, "image.png")} was downloaded',
+        f'{id_} was updated',
+    ]
+    assert get_from_grep.call_args.args[0].patterns == ['some-pattern']
+    assert zettel_path.read_text() == '# Note\n\n![pic](./image.png)\n'
+
+
+def test_fetch_images_nothing_to_do(tmp_path, capsys):
+    zettel_path = _make_zettel(
+        tmp_path, '20211016205158', '# Note\n\n![pic](./local.png)\n'
+    )
+
+    with (
+        mock.patch('urllib.request.urlopen') as urlopen,
+        mock.patch.object(ops, 'call_git', return_value=0) as call_git,
+    ):
+        assert (
+            main([*TEST_CFG, '--repo', tmp_path.as_posix(), 'fetch-images'])
+            == 0
+        )
+
+    out, err = capsys.readouterr()
+    assert out == ''
+    assert err == ''
+    urlopen.assert_not_called()
+    call_git.assert_not_called()
+    assert zettel_path.read_text() == '# Note\n\n![pic](./local.png)\n'
+
+
+def test_fetch_images_error_stops_without_all(tmp_path):
+    _make_zettel(
+        tmp_path, '20211016205158', f'# Note\n\n![pic]({IMAGE_URL})\n'
+    )
+    error = urllib.error.HTTPError(
+        IMAGE_URL, 404, 'Not Found', Message(), None
+    )
+
+    with (
+        mock.patch('urllib.request.urlopen', side_effect=error),
+        mock.patch.object(ops, 'call_git', return_value=0),
+        pytest.raises(SystemExit) as excinfo,
+    ):
+        main([*TEST_CFG, '--repo', tmp_path.as_posix(), 'fetch-images'])
+
+    (msg,) = excinfo.value.args
+    assert msg == f"ERROR: cannot download '{IMAGE_URL}': 404 Not Found"
+
+
+@pytest.mark.usefixtures('_set_info_lvl')
+def test_fetch_images_all_continues_after_failure(tmp_path, capsys):
+    good_path = _make_zettel(
+        tmp_path, '20211016205158', f'# Good\n\n![pic]({IMAGE_URL})\n'
+    )
+    bad_id = '20211016205159'
+    bad_url = 'https://example.com/missing.png'
+    bad_path = _make_zettel(tmp_path, bad_id, f'# Bad\n\n![pic]({bad_url})\n')
+    error = urllib.error.HTTPError(bad_url, 404, 'Not Found', Message(), None)
+
+    with (
+        mock.patch(
+            'urllib.request.urlopen',
+            side_effect=[error, _image_response()],
+        ),
+        mock.patch.object(ops, 'call_git', return_value=0),
+    ):
+        exit_code = main(
+            [*TEST_CFG, '--repo', tmp_path.as_posix(), 'fetch-images', '--all']
+        )
+
+    out, err = capsys.readouterr()
+    assert exit_code == 1
+    assert err == (
+        f"{bad_id}: ERROR: cannot download '{bad_url}': 404 Not Found\n"
+    )
+    assert out.splitlines() == [
+        f'{Path(good_path.parent, "image.png")} was downloaded',
+        '20211016205158 was updated',
+    ]
+    assert bad_path.read_text() == f'# Bad\n\n![pic]({bad_url})\n'
+    assert not Path(bad_path.parent, 'missing.png').exists()
+    assert good_path.read_text() == '# Good\n\n![pic](./image.png)\n'
+
+
+@pytest.mark.parametrize(
+    ('failed_command', 'verb', 'expected'),
+    [('add', 'stage', ['add']), ('commit', 'commit', ['add', 'commit'])],
+)
+def test_fetch_images_git_failure(tmp_path, failed_command, verb, expected):
+    zettel_path = _make_zettel(
+        tmp_path, '20211016205158', f'# Note\n\n![pic]({IMAGE_URL})\n'
+    )
+    git_calls: list[str] = []
+
+    def fake_git(_config, command, _options=(), _path=None):
+        git_calls.append(command)
+        return 1 if command == failed_command else 0
+
+    with (
+        mock.patch('urllib.request.urlopen', return_value=_image_response()),
+        mock.patch.object(ops, 'call_git', side_effect=fake_git),
+        pytest.raises(SystemExit) as excinfo,
+    ):
+        main([*TEST_CFG, '--repo', tmp_path.as_posix(), 'fetch-images'])
+
+    (msg,) = excinfo.value.args
+    folder = zettel_path.parent.as_posix()
+    assert msg == f"ERROR: cannot {verb} changes in '{folder}'."
+    assert git_calls == expected
+
+
+def test_fetch_images_all_keeps_git_commits_separate(tmp_path):
+    def git(*args):
+        return subprocess.check_output(
+            ['git', '-C', str(tmp_path), *args], text=True
+        ).strip()
+
+    git('init', '-q')
+    git('config', 'user.name', 'Test')
+    git('config', 'user.email', 'test@example.invalid')
+    good = _make_zettel(
+        tmp_path, '20211016205158', f'# Good\n\n![pic]({IMAGE_URL})\n'
+    )
+    bad = _make_zettel(
+        tmp_path, '20211016205159', f'# Bad\n\n![pic]({IMAGE_URL})\n'
+    )
+    (bad.parent / '.gitignore').write_text('image.png\n')
+    git('add', '.')
+    git('commit', '-qm', 'Initial notes')
+    (tmp_path / 'unrelated').write_text('Keep staged')
+    git('add', 'unrelated')
+
+    with mock.patch('urllib.request.urlopen', return_value=_image_response()):
+        result = main(
+            [*TEST_CFG, '--repo', tmp_path.as_posix(), 'fetch-images', '--all']
+        )
+
+    assert result == 1
+    folder = good.parent.relative_to(tmp_path).as_posix()
+    assert git('diff', '--name-only', 'HEAD^', 'HEAD').splitlines() == [
+        f'{folder}/README.md',
+        f'{folder}/image.png',
+    ]
+    assert git('diff', '--cached', '--name-only') == 'unrelated'
