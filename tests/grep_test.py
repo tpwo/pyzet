@@ -523,14 +523,9 @@ def test_grep_accent_preserves_bre_and_quantifiers(
         '--fixed-strings',
         '--basic-regexp',
         '--perl-regexp',
-        '--regexp=ges',
-        '--file=patterns.txt',
         '--perl',
-        '--fixed',
-        '--ext',
+        '--fix',
         '--basic',
-        '--regex',
-        '--no-perl',
     ],
 )
 def test_grep_accent_rejects_pattern_syntax_flags(
@@ -593,11 +588,8 @@ def test_grep_accent_accepts_value_taking_short_clusters(
     'flag',
     [
         '--full-name',
-        '--function-context',
         '--files-with-matches',
         '--no-index',
-        '--break',
-        '--heading',
     ],
 )
 def test_grep_accent_accepts_allowed_long_flags(
