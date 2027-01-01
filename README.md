@@ -72,11 +72,14 @@ editor_args: []
 
 * `grep_languages` (default: empty): optional list of built-in language
   tables for accent-insensitive grep (`pl`, `de`, `fr`, `es`, `cs`);
-  when empty, a universal Latin table is used
+  when empty, a Latin table is used (Latin-1 letters, Latin Extended-A
+  and Latin Extended-B, and Latin Extended Additional)
 
 * `grep_mappings` (default: empty): optional map of custom
   `non_ascii: ascii` pairs (for example, `ß: ss`) that extend the
-  configured languages or the default Latin table
+  configured languages or the default Latin table. Each key must be a
+  single non-ASCII letter, and each value must be one or more ASCII
+  letters
 
 ### Support for multiple ZK repos
 

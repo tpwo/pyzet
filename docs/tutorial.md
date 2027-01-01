@@ -438,6 +438,12 @@ disable it for a single search with `--no-accent-insensitive`:
     20220126232801/README.md
     zolta ges
 
+Accent-insensitive search always uses basic regex, so patterns keep the
+same syntax as a normal `pyzet grep`. Flags that change the pattern
+syntax (`-E`, `-F`, `-G`, `-P`, `-e` and `-f`, and their long forms)
+cannot be passed after `--` in this mode. Use
+`--no-accent-insensitive` if you need them.
+
 ### Grep and `.gitattributes`
 
 You might come into a situation in which `pyzet grep` shows you results

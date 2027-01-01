@@ -366,15 +366,6 @@ Zażółć gęślą jaźń.
     assert err == ''
 
 
-def _git_supports_pcre(repo: Path) -> bool:
-    res = subprocess.run(
-        ['git', '-C', repo.as_posix(), 'grep', '-P', '-e', 'foo'],
-        capture_output=True,
-        check=False,
-    )
-    return res.returncode in {0, 1}
-
-
 def _init_note_repo(pyzet_init: str, content: str) -> Path:
     repo = Path(pyzet_init)
     note_dir = repo / 'docs' / '20261228120000'
@@ -498,8 +489,8 @@ def test_grep_accent_preserves_bre_and_quantifiers(
     assert 'fóó(baz)' in out
     assert err == ''
 
-    # Multi-char 'ss' with quantifier must not match 'clam' or empty lines.
-    rc = main(['--config', cfg.as_posix(), 'grep', 'class?', '--', '-E'])
+    # In BRE, '?' is literal; '\?' is the optional quantifier.
+    rc = main(['--config', cfg.as_posix(), 'grep', r'class\?'])
     out, err = capfd.readouterr()
     assert rc == 0
     assert 'class' in out
@@ -507,7 +498,7 @@ def test_grep_accent_preserves_bre_and_quantifiers(
     assert 'clam' not in out
     assert err == ''
 
-    rc = main(['--config', cfg.as_posix(), 'grep', 'ss*', '--', '-E'])
+    rc = main(['--config', cfg.as_posix(), 'grep', 'ss*'])
     out, err = capfd.readouterr()
     assert rc == 0
     assert 'class' in out
@@ -515,13 +506,29 @@ def test_grep_accent_preserves_bre_and_quantifiers(
     assert err == ''
 
 
-def test_grep_accent_with_extra_flags_and_patterns_after_separator(
-    tmp_path, pyzet_init, capfd
+@pytest.mark.parametrize(
+    'flag',
+    [
+        '-E',
+        '-F',
+        '-G',
+        '-P',
+        '-e',
+        '-f',
+        '-nE',
+        '-eGes',
+        '--extended-regexp',
+        '--fixed-strings',
+        '--basic-regexp',
+        '--perl-regexp',
+        '--regexp=ges',
+        '--file=patterns.txt',
+    ],
+)
+def test_grep_accent_rejects_pattern_syntax_flags(
+    flag, tmp_path, pyzet_init, capfd
 ):
-    repo = _init_note_repo(
-        pyzet_init,
-        '# Notes\n\nżółta\ngęś\nGdańsk\nżółta (a+b)\nfóó(bar)\n',
-    )
+    repo = _init_note_repo(pyzet_init, '# Notes\n\nżółta gęś\n')
     capfd.readouterr()
 
     cfg = tmp_path / 'pyzet.yaml'
@@ -530,98 +537,7 @@ def test_grep_accent_with_extra_flags_and_patterns_after_separator(
         encoding='utf-8',
     )
 
-    # Patterns passed after '--' with '-e' are also expanded.
-    rc = main(
-        [
-            '--config',
-            cfg.as_posix(),
-            'grep',
-            '-a',
-            'zolta',
-            '--',
-            '--or',
-            '-e',
-            'ges',
-        ]
-    )
-    out, err = capfd.readouterr()
-    assert rc == 0
-    assert 'żółta' in out
-    assert 'gęś' in out
-    assert err == ''
-
-    # Attached '-eGdansk' must not trigger '-G' and must expand 'Gdansk'.
-    rc = main(
-        [
-            '--config',
-            cfg.as_posix(),
-            'grep',
-            '-a',
-            'zolta',
-            '--',
-            '--or',
-            '-eGdansk',
-        ]
-    )
-    out, err = capfd.readouterr()
-    assert rc == 0
-    assert 'żółta' in out
-    assert 'Gdańsk' in out
-    assert err == ''
-
-    # Fixed-strings '-F' works with '-a' and keeps metacharacters literal.
-    rc = main(
-        [
-            '--config',
-            cfg.as_posix(),
-            'grep',
-            '-a',
-            'zolta (a+b)',
-            '--',
-            '-F',
-        ]
-    )
-    out, err = capfd.readouterr()
-    assert rc == 0
-    assert 'żółta (a+b)' in out
-    assert err == ''
-
-    # Basic-regexp '-G' works with '-a' and keeps '(' literal.
-    rc = main(
-        [
-            '--config',
-            cfg.as_posix(),
-            'grep',
-            '-a',
-            'foo(',
-            '--',
-            '-G',
-        ]
-    )
-    out, err = capfd.readouterr()
-    assert rc == 0
-    assert 'fóó(bar)' in out
-    assert err == ''
-
-    # Patterns only after '--' are expanded too.
-    rc = main(
-        [
-            '--config',
-            cfg.as_posix(),
-            'grep',
-            '-a',
-            '--',
-            '-e',
-            'ges',
-        ]
-    )
-    out, err = capfd.readouterr()
-    assert rc == 0
-    assert 'gęś' in out
-    assert err == ''
-
-    # '-f' is rejected explicitly instead of misinterpreting the file.
-    with pytest.raises(SystemExit, match='-f'):
+    with pytest.raises(SystemExit, match='--no-accent-insensitive'):
         main(
             [
                 '--config',
@@ -630,121 +546,12 @@ def test_grep_accent_with_extra_flags_and_patterns_after_separator(
                 '-a',
                 'zolta',
                 '--',
-                '-f',
-                'patterns.txt',
+                flag,
             ]
         )
 
-    # Clustered flags, context/value options, engine overrides, and '--' paths.
-    rc = main(
-        [
-            '--config',
-            cfg.as_posix(),
-            'grep',
-            '-a',
-            'zolta (a+b)',
-            '--',
-            '-nF',
-            '--max-count',
-            '1',
-            '--',
-            '20261228120000/README.md',
-        ]
-    )
-    out, err = capfd.readouterr()
-    assert rc == 0
-    assert 'żółta (a+b)' in out
-    assert err == ''
 
-    # Last regex engine flag wins: '-P -G' resolves to BRE.
-    rc = main(
-        [
-            '--config',
-            cfg.as_posix(),
-            'grep',
-            '-a',
-            'foo(',
-            '--',
-            '-P',
-            '-G',
-            '-A',
-            '0',
-        ]
-    )
-    out, err = capfd.readouterr()
-    assert rc == 0
-    assert 'fóó(bar)' in out
-    assert err == ''
-
-    # Long '--fixed-strings' and '--no-extended-regexp' work with '-a'.
-    rc = main(
-        [
-            '--config',
-            cfg.as_posix(),
-            'grep',
-            '-a',
-            'zolta (a+b)',
-            '--',
-            '--fixed-strings',
-        ]
-    )
-    out, err = capfd.readouterr()
-    assert rc == 0
-    assert 'żółta (a+b)' in out
-    assert err == ''
-
-    # Bare positional pattern after flags when no positional pattern precedes.
-    rc = main(
-        [
-            '--config',
-            cfg.as_posix(),
-            'grep',
-            '-a',
-            '--',
-            '-n',
-            'ges',
-        ]
-    )
-    out, err = capfd.readouterr()
-    assert rc == 0
-    assert 'gęś' in out
-    assert err == ''
-
-    # Case-sensitive '--no-ignore-case' keeps accent matching case-accurate.
-    rc = main(
-        [
-            '--config',
-            cfg.as_posix(),
-            'grep',
-            '-a',
-            'Gdansk',
-            '--',
-            '--no-ignore-case',
-        ]
-    )
-    out, err = capfd.readouterr()
-    assert rc == 0
-    assert 'Gdańsk' in out
-    assert err == ''
-
-    rc = main(
-        [
-            '--config',
-            cfg.as_posix(),
-            'grep',
-            '-a',
-            'gdansk',
-            '--',
-            '--no-ignore-case',
-        ]
-    )
-    out, err = capfd.readouterr()
-    assert rc == 1
-    assert out == ''
-    assert err == ''
-
-
-def test_grep_accent_with_pcre_flag(tmp_path, pyzet_init, capfd, monkeypatch):
+def test_grep_accent_keeps_other_git_grep_flags(tmp_path, pyzet_init, capfd):
     repo = _init_note_repo(
         pyzet_init,
         '# Notes\n\nżółta gęś\n',
@@ -757,49 +564,81 @@ def test_grep_accent_with_pcre_flag(tmp_path, pyzet_init, capfd, monkeypatch):
         encoding='utf-8',
     )
 
-    if _git_supports_pcre(repo):
-        rc = main(
-            [
-                '--config',
-                cfg.as_posix(),
-                'grep',
-                '-a',
-                '(?i)zolta',
-                '--',
-                '-P',
-            ]
-        )
-        out, err = capfd.readouterr()
-        assert rc == 0
-        assert 'żółta gęś' in out
-        assert err == ''
-
-    # Always verify git-grep arguments even if host git lacks PCRE2 support.
-    captured: list[tuple[str, ...]] = []
-
-    def fake_call_git(_config, _cmd, opts, **_kwargs):
-        captured.append(opts)
-        return 0
-
-    monkeypatch.setattr('pyzet.grep.call_git', fake_call_git)
     rc = main(
         [
             '--config',
             cfg.as_posix(),
             'grep',
             '-a',
-            '(?i)zolta',
+            'zolta',
             '--',
-            '-P',
+            '-n',
+            '--max-count',
+            '1',
+            '--',
+            '20261228120000/README.md',
         ]
     )
+    out, err = capfd.readouterr()
     assert rc == 0
-    assert len(captured) == 1
-    opts = captured[0]
-    assert '--extended-regexp' not in opts
-    assert '-P' in opts
-    pat_idx = opts.index('-e') + 1
-    assert opts[pat_idx].startswith('(?i)')
+    assert 'żółta gęś' in out
+    assert err == ''
+
+
+def test_grep_accent_overrides_extended_pattern_type(
+    tmp_path, pyzet_init, capfd
+):
+    repo = _init_note_repo(
+        pyzet_init,
+        '# Notes\n\nfoo(bar)\nfóó(baz)\n',
+    )
+    capfd.readouterr()
+    subprocess.run(
+        [
+            'git',
+            '-C',
+            repo.as_posix(),
+            'config',
+            'grep.patternType',
+            'extended',
+        ],
+        check=True,
+    )
+
+    cfg = tmp_path / 'pyzet.yaml'
+    cfg.write_text(
+        f'repo: {repo.as_posix()}\neditor: vim\n',
+        encoding='utf-8',
+    )
+
+    rc = main(['--config', cfg.as_posix(), 'grep', '-a', 'foo('])
+    out, err = capfd.readouterr()
+    assert rc == 0
+    assert 'foo(bar)' in out
+    assert 'fóó(baz)' in out
+    assert err == ''
+
+
+def test_grep_accent_user_pattern_keeps_backslash_s(
+    tmp_path, pyzet_init, capfd
+):
+    repo = _init_note_repo(
+        pyzet_init,
+        '# Notes\n\nhello world\n',
+    )
+    capfd.readouterr()
+
+    cfg = tmp_path / 'pyzet.yaml'
+    cfg.write_text(
+        f'repo: {repo.as_posix()}\neditor: vim\n',
+        encoding='utf-8',
+    )
+
+    rc = main(['--config', cfg.as_posix(), 'grep', '-a', r'hello\sworld'])
+    out, err = capfd.readouterr()
+    assert rc == 0
+    assert 'hello world' in out
+    assert err == ''
 
 
 def test_grep_no_accent_insensitive_overrides_config(
