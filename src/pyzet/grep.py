@@ -30,23 +30,22 @@ _REJECTED_LONG_FLAGS = frozenset(
     }
 )
 _REJECTED_SHORT_FLAGS = frozenset('EFGPef')
+# Short git-grep options whose remainder is a value, not more flags.
+_SHORT_VALUE_FLAGS = frozenset('ABCmO')
 
 
 def grep(args: AppState, config: Config) -> int:
     """Run 'git grep' on the folder with zettels."""
     accent_mode = _resolve_accent_mode(args, config)
-    patterns, extra_flags = _split_grep_patterns(args.patterns)
-
     grep_opts = _build_grep_options(
         line_number=args.line_number,
         title=args.title,
         basic_regexp=accent_mode is not None,
     )
     if accent_mode is None:
-        for pat in patterns:
-            grep_opts.extend(_add_git_grep_pattern(pat))
-        grep_opts.extend(extra_flags)
+        grep_opts.extend(parse_grep_patterns(args.patterns))
     else:
+        patterns, extra_flags = _split_grep_patterns(args.patterns)
         _reject_accent_incompatible_flags(extra_flags)
         pairs = resolve_pairs(config.grep_languages, config.grep_mappings)
         for pat in patterns:
@@ -123,6 +122,8 @@ def _reject_short_cluster(arg: str) -> None:
     for ch in arg[1:]:
         if ch in _REJECTED_SHORT_FLAGS:
             _raise_accent_flag_error(f'-{ch}')
+        if ch in _SHORT_VALUE_FLAGS:
+            return
 
 
 def _raise_accent_flag_error(flag: str) -> None:

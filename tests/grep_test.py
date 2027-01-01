@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import subprocess
 from pathlib import Path
+from unittest import mock
 
 import pytest
 
 import pyzet.constants as const
+import pyzet.grep
 from pyzet.main import main
 
 GREP_CMD = ('--config', f'testing/{const.CONFIG_FILE}', 'grep')
@@ -549,6 +551,36 @@ def test_grep_accent_rejects_pattern_syntax_flags(
                 flag,
             ]
         )
+
+
+@pytest.mark.parametrize('flag', ['-Oemacs', '-Ofile', '-nC3', '-A1'])
+def test_grep_accent_accepts_value_taking_short_clusters(
+    flag, tmp_path, pyzet_init, capfd
+):
+    repo = _init_note_repo(pyzet_init, '# Notes\n\nżółta gęś\n')
+    capfd.readouterr()
+
+    cfg = tmp_path / 'pyzet.yaml'
+    cfg.write_text(
+        f'repo: {repo.as_posix()}\neditor: vim\n',
+        encoding='utf-8',
+    )
+
+    with mock.patch.object(pyzet.grep, 'call_git', return_value=0) as call_git:
+        rc = main(
+            [
+                '--config',
+                cfg.as_posix(),
+                'grep',
+                '-a',
+                'zolta',
+                '--',
+                flag,
+            ]
+        )
+
+    assert rc == 0
+    assert flag in call_git.call_args.args[2]
 
 
 def test_grep_accent_keeps_other_git_grep_flags(tmp_path, pyzet_init, capfd):
