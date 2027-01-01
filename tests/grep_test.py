@@ -525,6 +525,12 @@ def test_grep_accent_preserves_bre_and_quantifiers(
         '--perl-regexp',
         '--regexp=ges',
         '--file=patterns.txt',
+        '--perl',
+        '--fixed',
+        '--ext',
+        '--basic',
+        '--regex',
+        '--no-perl',
     ],
 )
 def test_grep_accent_rejects_pattern_syntax_flags(
@@ -581,6 +587,46 @@ def test_grep_accent_accepts_value_taking_short_clusters(
 
     assert rc == 0
     assert flag in call_git.call_args.args[2]
+
+
+@pytest.mark.parametrize(
+    'flag',
+    [
+        '--full-name',
+        '--function-context',
+        '--files-with-matches',
+        '--no-index',
+        '--break',
+        '--heading',
+    ],
+)
+def test_grep_accent_accepts_allowed_long_flags(
+    flag, tmp_path, pyzet_init, capfd
+):
+    repo = _init_note_repo(pyzet_init, '# Notes\n\nżółta gęś\n')
+    capfd.readouterr()
+
+    cfg = tmp_path / 'pyzet.yaml'
+    cfg.write_text(
+        f'repo: {repo.as_posix()}\neditor: vim\n',
+        encoding='utf-8',
+    )
+
+    rc = main(
+        [
+            '--config',
+            cfg.as_posix(),
+            'grep',
+            '-a',
+            'zolta',
+            '--',
+            flag,
+        ]
+    )
+    out, err = capfd.readouterr()
+    assert rc == 0
+    assert 'żółta gęś' in out or '20261228120000' in out
+    assert err == ''
 
 
 def test_grep_accent_keeps_other_git_grep_flags(tmp_path, pyzet_init, capfd):

@@ -29,6 +29,83 @@ _REJECTED_LONG_FLAGS = frozenset(
         '--no-perl-regexp',
     }
 )
+# Exact long options from 'git grep -h' that accent mode still allows.
+_ALLOWED_LONG_FLAGS = frozenset(
+    {
+        '--after-context',
+        '--all-match',
+        '--and',
+        '--before-context',
+        '--break',
+        '--cached',
+        '--color',
+        '--column',
+        '--context',
+        '--count',
+        '--exclude-standard',
+        '--ext-grep',
+        '--files-with-matches',
+        '--files-without-match',
+        '--full-name',
+        '--function-context',
+        '--heading',
+        '--ignore-case',
+        '--index',
+        '--invert-match',
+        '--line-number',
+        '--max-count',
+        '--max-depth',
+        '--name-only',
+        '--no-after-context',
+        '--no-all-match',
+        '--no-before-context',
+        '--no-break',
+        '--no-cached',
+        '--no-color',
+        '--no-column',
+        '--no-context',
+        '--no-count',
+        '--no-exclude-standard',
+        '--no-ext-grep',
+        '--no-files-with-matches',
+        '--no-files-without-match',
+        '--no-full-name',
+        '--no-function-context',
+        '--no-heading',
+        '--no-ignore-case',
+        '--no-index',
+        '--no-invert-match',
+        '--no-line-number',
+        '--no-max-count',
+        '--no-name-only',
+        '--no-null',
+        '--no-only-matching',
+        '--no-open-files-in-pager',
+        '--no-quiet',
+        '--no-recurse-submodules',
+        '--no-recursive',
+        '--no-show-function',
+        '--no-text',
+        '--no-textconv',
+        '--no-threads',
+        '--no-untracked',
+        '--no-word-regexp',
+        '--not',
+        '--null',
+        '--only-matching',
+        '--open-files-in-pager',
+        '--or',
+        '--quiet',
+        '--recurse-submodules',
+        '--recursive',
+        '--show-function',
+        '--text',
+        '--textconv',
+        '--threads',
+        '--untracked',
+        '--word-regexp',
+    }
+)
 _REJECTED_SHORT_FLAGS = frozenset('EFGPef')
 # Short git-grep options whose remainder is a value, not more flags.
 _SHORT_VALUE_FLAGS = frozenset('ABCmO')
@@ -109,13 +186,24 @@ def _reject_accent_incompatible_flags(extra_flags: list[str]) -> None:
             return
         if arg.startswith('--'):
             name = arg.split('=', 1)[0]
-            if name in _REJECTED_LONG_FLAGS:
+            if _is_rejected_long_flag(name):
                 _raise_accent_flag_error(name)
             idx += 1
             continue
         if arg.startswith('-') and len(arg) > 1 and not arg[1:].isdigit():
             _reject_short_cluster(arg)
         idx += 1
+
+
+def _is_rejected_long_flag(name: str) -> bool:
+    """Return True if a long option changes pattern syntax in accent mode.
+
+    Git accepts unambiguous abbreviations, so '--perl' means
+    '--perl-regexp'. Exact allowed options stay accepted.
+    """
+    if name in _ALLOWED_LONG_FLAGS:
+        return False
+    return any(flag.startswith(name) for flag in _REJECTED_LONG_FLAGS)
 
 
 def _reject_short_cluster(arg: str) -> None:
