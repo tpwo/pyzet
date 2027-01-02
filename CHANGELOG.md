@@ -25,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 * Correct the order described in the help of `pyzet list --reverse`
 * Show the correct link in `pyzet url` when the repository name contains `.git`, e.g. `alice.github.io` (#66)
 * Convert `ssh://` remotes to HTTPS in `pyzet remote` and `pyzet url`
+* Allow `pyzet edit` to save changes when the latest commit is the initial Git commit
 
 ## [0.14.0] -- 2026-05-31
 

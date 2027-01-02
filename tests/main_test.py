@@ -168,6 +168,56 @@ def test_edit_error_missing_repo_in_yaml():
     )
 
 
+@pytest.mark.parametrize('root_commit', [True, False], ids=['root', 'later'])
+@pytest.mark.parametrize(
+    'mixed_commit', [False, True], ids=['single', 'mixed']
+)
+def test_edit_note_in_last_commit(
+    pyzet_init, tmp_path, monkeypatch, capfd, root_commit, mixed_commit
+):
+    def git(*args):
+        return subprocess.run(
+            ('git', '-C', pyzet_init, *args),
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+
+    git('config', 'user.name', 'Pyzet Test')
+    git('config', 'user.email', 'pyzet-test@example.invalid')
+    if not root_commit:
+        git('commit', '--allow-empty', '-m', 'Initialize')
+
+    id_ = '20211016205158'
+    zettel_path = tmp_path / const.ZETDIR / id_ / const.ZETTEL_FILENAME
+    zettel_path.parent.mkdir()
+    zettel_path.write_text('# First zettel\n', encoding='utf-8')
+    if mixed_commit:
+        (tmp_path / 'README.md').write_text('Notebook\n', encoding='utf-8')
+    git('add', '.')
+    git('commit', '-m', 'First zettel')
+    before = int(git('rev-list', '--count', 'HEAD'))
+
+    def edit(path, _config):
+        path.write_text('# First zettel\n\nUpdated.\n', encoding='utf-8')
+
+    monkeypatch.setattr(ops, '_open_file', edit)
+    assert main([*TEST_CFG, '--repo', pyzet_init, 'edit']) == 0
+    out = capfd.readouterr().out
+    assert 'was edited' in out
+    assert ('auto-squashed' in out) is not mixed_commit
+    assert int(git('rev-list', '--count', 'HEAD')) == before + int(
+        mixed_commit
+    )
+    assert git('log', '-1', '--format=%s') == (
+        'ED: First zettel' if mixed_commit else 'First zettel'
+    )
+    assert git(
+        'show', f'HEAD:{const.ZETDIR}/{id_}/{const.ZETTEL_FILENAME}'
+    ) == ('# First zettel\n\nUpdated.')
+    assert git('status', '--porcelain') == ''
+
+
 def test_add_error_keeps_zettel_with_same_id(tmp_path):
     zettel_path = Path(
         tmp_path, const.ZETDIR, '20211016205158', const.ZETTEL_FILENAME
