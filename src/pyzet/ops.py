@@ -257,6 +257,15 @@ def edit_zettel(args: AppState, config: Config) -> int:
 
 def _get_files_touched_last_commit(config: Config) -> bytes:
     """Return Git output listing files touched in the last commit."""
+    # The first commit has no HEAD^ to compare against. Compare its tree
+    # with the empty tree instead, preserving the normal first-parent diff.
+    parents = get_git_output(config, 'rev-list', ('--parents', '-n1', 'HEAD'))
+    if len(parents.split()) == 1:
+        return get_git_output(
+            config,
+            'diff-tree',
+            ('--root', '--no-commit-id', '--name-only', '-r', 'HEAD'),
+        )
     return get_git_output(config, 'diff', ('--name-only', 'HEAD', 'HEAD^'))
 
 

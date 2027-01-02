@@ -110,6 +110,9 @@ output:
 
 Now, you can run `pyzet edit` to open your zettel once more.
 Here you can edit it.
+If the latest Git commit only changed this zettel, your edits are
+automatically squashed into that commit, including the initial commit
+shown above. Otherwise, pyzet creates a new edit commit.
 
 Now, let's make a second zettel with `pyzet add`:
 
