@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 from typing import TypeVar
 
 import pyzet.constants as const
+from pyzet.diacritics import AccentMode
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -38,6 +39,8 @@ class AppState:
     initial_branch: str
     reverse: bool
     title: bool
+    accent_insensitive: bool | None
+    accent_mode: str | None
     repo: str
     path: Path
     name: str
@@ -73,6 +76,8 @@ def populate_args(args_cli: Namespace, parser: ArgumentParser) -> AppState:
         initial_branch=get_initial('initial_branch'),
         reverse=get_initial('reverse'),
         title=get_initial('title'),
+        accent_insensitive=get_initial('accent_insensitive'),
+        accent_mode=get_initial('accent_mode'),
         repo=get_initial('repo'),
         path=get_initial('path'),
         name=get_initial('name'),
@@ -263,6 +268,22 @@ def define_grep_cli(subparsers: _SubParsersAction[ArgumentParser]) -> None:
         '--line-number',
         action='store_true',
         help='prefix the line number to matching lines',
+    )
+    grep_parser.add_argument(
+        '-a',
+        '--accent-insensitive',
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help=(
+            'enable/disable two-way ASCII/non-ASCII (diacritic-insensitive) '
+            'search'
+        ),
+    )
+    grep_parser.add_argument(
+        '--accent-mode',
+        choices=[mode.value for mode in AccentMode],
+        default=None,
+        help='set diacritic matching direction (implies -a)',
     )
     grep_parser.add_argument(
         'patterns',

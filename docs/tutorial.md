@@ -392,6 +392,61 @@ And this won't work either because grep patterns were split:
     $ pyzet grep zettel --line-number part
     pyzet: error: unrecognized arguments: part
 
+### Accent-insensitive search
+
+If your zettels use non-ASCII letters (for example Polish or German
+diacritics), pass `-a` (or `--accent-insensitive`) to match both ASCII
+and accented variants in either direction. Suppose one zettel contains
+`żółta gęś` and another contains `zolta ges`:
+
+    $ pyzet grep -a 'zolta ges'
+    20220126232800/README.md
+    żółta gęś
+
+    20220126232801/README.md
+    zolta ges
+
+    $ pyzet grep -a 'żółta gęś'
+    20220126232800/README.md
+    żółta gęś
+
+    20220126232801/README.md
+    zolta ges
+
+Distinct diacritics that share an ASCII base do not cross-match: `z`
+matches `z`, `ź`, and `ż`, while `ż` matches `ż` and `z` (not `ź`).
+
+Use `--accent-mode` (which implies `-a`) to restrict matching to one
+direction:
+
+* `both` (default): match in both directions
+* `to-non-ascii`: ASCII letters match accented counterparts, while
+  accented letters only match themselves
+* `to-ascii`: accented letters match ASCII counterparts, while ASCII
+  letters only match themselves
+
+For example:
+
+    $ pyzet grep --accent-mode to-non-ascii 'żółta gęś'
+    20220126232800/README.md
+    żółta gęś
+
+If you enable `grep_accent_insensitive: true` in `pyzet.yaml`, you can
+disable it for a single search with `--no-accent-insensitive`:
+
+    $ pyzet grep --no-accent-insensitive 'zolta ges'
+    20220126232801/README.md
+    zolta ges
+
+Accent-insensitive search always uses basic regex, even if your Git
+configuration selects a different syntax. Extra capture groups can
+change backreference numbers. Pyzet adjusts them automatically and
+reports an error if a reference would exceed group 9.
+Flags that select a different syntax or add patterns
+(`-E`, `-F`, `-G`, `-P`, `-e` and `-f`, and their long forms)
+cannot be passed after `--` in this mode. Use
+`--no-accent-insensitive` if you need them.
+
 ### Grep and `.gitattributes`
 
 You might come into a situation in which `pyzet grep` shows you results

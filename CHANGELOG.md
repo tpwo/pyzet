@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 * Support for Python 3.15
 * `pyzet list --links-to ID` to show other zettels that link to a given zettel (#22)
+* `pyzet grep -a` / `--accent-insensitive` (with `--no-accent-insensitive` and `--accent-mode`) for two-way and one-way accent-insensitive search, plus optional `grep_languages`, `grep_mappings`, and `grep_accent_insensitive` config keys. Accent mode always uses basic regex and rejects `-E`, `-F`, `-G`, `-P`, `-e` and `-f` after `--` (#34)
 
 ### Removed
 
