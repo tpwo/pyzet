@@ -466,6 +466,20 @@ def test_grep_custom_mapping_extends_default_table(
     assert err == ''
 
 
+@pytest.mark.parametrize(
+    'mapping', ['{λ: null}', '{λ: true}', '{λ: false}', '[λ, l]']
+)
+def test_grep_rejects_non_string_yaml_mappings(tmp_path, mapping):
+    cfg = tmp_path / 'pyzet.yaml'
+    cfg.write_text(
+        f'repo: testing/zet\neditor: vim\ngrep_mappings: {mapping}\n',
+        encoding='utf-8',
+    )
+
+    with pytest.raises(SystemExit, match='grep_mappings'):
+        main(['--config', cfg.as_posix(), 'grep', '-a', 'λ'])
+
+
 def test_grep_accent_preserves_bre_and_quantifiers(
     tmp_path, pyzet_init, capfd
 ):
@@ -519,10 +533,13 @@ def test_grep_accent_preserves_bre_and_quantifiers(
         '-f',
         '-nE',
         '-eGes',
+        '-fpatterns',
         '--extended-regexp',
         '--fixed-strings',
         '--basic-regexp',
         '--perl-regexp',
+        '--exte',
+        '--no-perl',
         '--perl',
         '--fix',
         '--basic',
@@ -554,7 +571,9 @@ def test_grep_accent_rejects_pattern_syntax_flags(
         )
 
 
-@pytest.mark.parametrize('flag', ['-Oemacs', '-Ofile', '-nC3', '-A1'])
+@pytest.mark.parametrize(
+    'flag', ['-Oemacs', '-Ofile', '-nOfile', '-nC3', '-A1']
+)
 def test_grep_accent_accepts_value_taking_short_clusters(
     flag, tmp_path, pyzet_init, capfd
 ):
@@ -689,8 +708,11 @@ def test_grep_accent_overrides_extended_pattern_type(
     assert err == ''
 
 
-def test_grep_accent_user_pattern_keeps_backslash_s(
-    tmp_path, pyzet_init, capfd
+@pytest.mark.parametrize(
+    'pattern', [r'hello\sworld', r'\bhello\b', r'he\(l\)\1o']
+)
+def test_grep_accent_preserves_bre_escapes(
+    tmp_path, pyzet_init, capfd, pattern
 ):
     repo = _init_note_repo(
         pyzet_init,
@@ -704,7 +726,7 @@ def test_grep_accent_user_pattern_keeps_backslash_s(
         encoding='utf-8',
     )
 
-    rc = main(['--config', cfg.as_posix(), 'grep', '-a', r'hello\sworld'])
+    rc = main(['--config', cfg.as_posix(), 'grep', '-a', pattern])
     out, err = capfd.readouterr()
     assert rc == 0
     assert 'hello world' in out

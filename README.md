@@ -79,7 +79,8 @@ editor_args: []
   `non_ascii: ascii` pairs (for example, `ß: ss`) that extend the
   configured languages or the default Latin table. Each key must be a
   single non-ASCII letter, and each value must be one or more ASCII
-  letters
+  letters. Quote values such as `'no'` that YAML would otherwise read
+  as booleans
 
 ### Support for multiple ZK repos
 

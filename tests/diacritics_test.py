@@ -26,7 +26,8 @@ def grep_repo(tmp_path: Path) -> Path:
 
 def _matches(repo: Path, pattern: str, text: str) -> bool:
     note = repo / 'note.txt'
-    note.write_text(text + '\n', encoding='utf-8')
+    # A CR before the newline would change what '$' matches on Windows.
+    note.write_text(text + '\n', encoding='utf-8', newline='\n')
     subprocess.run(
         ['git', '-C', repo.as_posix(), 'add', 'note.txt'],
         check=True,
@@ -48,6 +49,7 @@ def _matches(repo: Path, pattern: str, text: str) -> bool:
         capture_output=True,
         check=False,
     )
+    assert res.returncode in (0, 1), res.stderr
     return res.returncode == 0
 
 

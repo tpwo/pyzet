@@ -95,10 +95,14 @@ def _process_yaml(
     grep_mappings_raw = yaml_cfg.get('grep_mappings')
     if grep_mappings_raw is None:
         grep_mappings_raw = {}
-    assert isinstance(grep_mappings_raw, dict)
-    grep_mappings = tuple(
-        (str(k), str(v)) for k, v in grep_mappings_raw.items()
-    )
+    if not isinstance(grep_mappings_raw, dict) or not all(
+        isinstance(k, str) and isinstance(v, str)
+        for k, v in grep_mappings_raw.items()
+    ):
+        raise SystemExit(
+            'ERROR: grep_mappings must be a mapping of strings to strings.'
+        )
+    grep_mappings = tuple(grep_mappings_raw.items())
 
     grep_accent_insensitive = yaml_cfg.get('grep_accent_insensitive', False)
     assert isinstance(grep_accent_insensitive, bool)
